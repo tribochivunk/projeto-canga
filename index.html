@@ -201,6 +201,41 @@
   .leaderboard .lb-row:nth-child(n+4):nth-child(-n+10) .lb-rank{
     border-color:var(--red-bright);color:var(--red-bright);background:var(--panel-raised);
   }
+
+  .avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;
+    font-weight:700;flex:none;font-family:'Inter',sans-serif;}
+  .lb-row.with-avatar{grid-template-columns:36px 28px 1fr auto auto;}
+  .lb-avatar-wrap{display:flex;align-items:center;}
+  .student-name-row{display:flex;align-items:center;gap:8px;}
+
+  .streak-badge{display:inline-block;font-size:10.5px;font-family:'IBM Plex Mono',monospace;
+    background:var(--warn-dim);color:var(--warn);border:1px solid var(--warn);border-radius:999px;
+    padding:2px 8px;margin-top:4px;}
+  .badge-mini{display:inline-block;font-size:10px;font-family:'IBM Plex Mono',monospace;
+    background:var(--panel-raised);color:var(--gray);border:1px solid var(--line);border-radius:999px;
+    padding:1px 7px;margin-left:6px;}
+
+  .partner-status{border-radius:var(--radius);padding:10px 12px;font-size:13px;margin-top:4px;
+    border:1px solid var(--line);background:var(--panel-raised);}
+  .partner-status.ok{border-color:var(--ok);color:#c9e6d3;background:var(--ok-dim);}
+  .partner-status.warn{border-color:var(--warn);color:#f0d896;background:var(--warn-dim);}
+
+  .countdown-chip{display:inline-block;font-size:11px;font-family:'IBM Plex Mono',monospace;
+    color:var(--red-bright);border:1px solid var(--red);border-radius:999px;padding:2px 9px;margin-top:6px;}
+
+  .evolution-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;margin-bottom:18px;}
+  .evolution-card h3{font-family:'Anton',sans-serif;font-weight:400;text-transform:uppercase;
+    font-size:14px;margin:0 0 10px;color:var(--gray);letter-spacing:.03em;}
+
+  .share-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+  .btn.wa{border-color:#3C8F58;color:#8fe0ac;}
+  .btn.ig{border-color:#C8100A;color:#ff8f89;background:linear-gradient(135deg, rgba(200,16,10,.12), rgba(242,193,78,.08));}
+
+  .gauge-wrap{display:flex;align-items:center;gap:18px;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px 18px;margin-bottom:18px;}
+  .gauge-text b{display:block;font-family:'Anton',sans-serif;font-size:22px;color:var(--white);}
+  .gauge-text span{font-size:11.5px;color:var(--gray);text-transform:uppercase;letter-spacing:.05em;}
 </style>
 </head>
 <body>
@@ -223,21 +258,23 @@
       </div>
     </div>
 
+    <div class="form-card" style="margin-bottom:24px;">
+      <h2>Minha Canga</h2>
+      <p class="hint">Descubra quem é sua dupla e o contato pra chamar.</p>
+      <div class="field">
+        <label for="my-canga-search">Seu nome</label>
+        <div class="datalist-wrap">
+          <input type="text" id="my-canga-search" list="student-list" placeholder="Comece a digitar seu nome...">
+        </div>
+      </div>
+      <div id="my-canga-result"></div>
+    </div>
+
+    <div class="gauge-wrap" id="painel-gauge"></div>
     <div class="stats" id="stats"></div>
 
     <h2 class="section-title"><span class="bar"></span>Top 10 — Horas estudadas</h2>
     <div class="leaderboard" id="leaderboard"></div>
-
-    <h2 class="section-title"><span class="bar"></span>Todas as cangas</h2>
-    <div class="toolbar">
-      <input type="text" class="search-input" id="search" placeholder="Buscar por nome ou número da canga...">
-      <button class="filter-chip active" data-filter="todas">Todas</button>
-      <button class="filter-chip" data-filter="ok">Ativas</button>
-      <button class="filter-chip" data-filter="warn">Atenção</button>
-      <button class="filter-chip" data-filter="bad">Sumidas</button>
-      <button class="filter-chip" data-filter="problema">Incompletas</button>
-    </div>
-    <div class="grid" id="grid"></div>
   </section>
 
   <section id="view-checkin" class="view">
@@ -251,6 +288,7 @@
           <datalist id="student-list"></datalist>
         </div>
         <div id="ci-who" class="who-badge" style="display:none;"></div>
+        <div id="ci-partner-status"></div>
       </div>
 
       <div class="field-row">
@@ -300,12 +338,14 @@
       <div class="track-col">
         <h2 class="section-title"><span class="bar"></span>CFP — Ranking Geral</h2>
         <div class="leaderboard" id="sim-overall-leaderboard-cfp"></div>
+        <div id="sim-evolution-cfp"></div>
         <h2 class="section-title"><span class="bar"></span>CFP — Simulados</h2>
         <div class="grid" id="sim-list-cfp"></div>
       </div>
       <div class="track-col">
         <h2 class="section-title"><span class="bar"></span>CFO — Ranking Geral</h2>
         <div class="leaderboard" id="sim-overall-leaderboard-cfo"></div>
+        <div id="sim-evolution-cfo"></div>
         <h2 class="section-title"><span class="bar"></span>CFO — Simulados</h2>
         <div class="grid" id="sim-list-cfo"></div>
       </div>
@@ -351,6 +391,7 @@
       <div class="field-row">
         <div class="field"><label>Nome</label><input type="text" id="sim-new-name" placeholder="Ex: CFP - Simulado 01"></div>
         <div class="field"><label>Nº de questões</label><input type="number" id="sim-new-numq" min="1" value="50"></div>
+        <div class="field"><label>Prazo (opcional)</label><input type="date" id="sim-new-closes"></div>
       </div>
       <button class="btn primary" id="sim-new-submit">Criar simulado</button>
       <div id="sim-new-feedback"></div>
@@ -638,6 +679,11 @@ function allStudents(){
   DATA.cangas.forEach(c => c.students.forEach(s => list.push({...s, cangaId:c.id, cangaLabel:c.label})));
   return list;
 }
+function partnerOf(student){
+  const canga = DATA.cangas.find(c => c.id === student.cangaId);
+  if(!canga) return null;
+  return canga.students.find(s => s.id !== student.id) || null;
+}
 function studentCheckins(studentId){
   return DATA.checkins.filter(ci => ci.studentId === studentId).sort((a,b)=> new Date(b.date)-new Date(a.date));
 }
@@ -661,6 +707,71 @@ function statusLabel(s){
 }
 function totalHoursForStudent(id){
   return DATA.checkins.filter(ci=>ci.studentId===id).reduce((sum,ci)=> sum + (ci.hoursDone||0), 0);
+}
+
+/* ===== Streak (sequência de check-ins) ===== */
+function cangaStreak(canga){
+  const ids = canga.students.map(s=>s.id);
+  const weeks = new Set(DATA.checkins.filter(ci=>ids.includes(ci.studentId)).map(ci=>ci.week));
+  let streak = 0;
+  const cursor = new Date();
+  while(weeks.has(isoWeek(cursor))){
+    streak++;
+    cursor.setDate(cursor.getDate() - 7);
+  }
+  return streak;
+}
+function streakBadgeHTML(streak){
+  if(streak < 2) return '';
+  return `<span class="streak-badge">🔥 ${streak} semanas</span>`;
+}
+
+/* ===== Avatares (iniciais) ===== */
+function nameColor(name){
+  let hash = 0;
+  for(let i=0;i<name.length;i++){ hash = name.charCodeAt(i) + ((hash<<5)-hash); }
+  return `hsl(${Math.abs(hash) % 360}, 55%, 40%)`;
+}
+function initialsOf(name){
+  const parts = (name||'').trim().split(/\s+/);
+  const first = parts[0] ? parts[0][0] : '';
+  const last = parts.length>1 ? parts[parts.length-1][0] : '';
+  return (first+last).toUpperCase();
+}
+function avatarHTML(name, size){
+  size = size || 30;
+  return `<span class="avatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.4)}px;background:${nameColor(name||'?')};">${initialsOf(name)}</span>`;
+}
+
+/* ===== Lembrar nome no navegador ===== */
+const STUDENT_NAME_KEY = "chivunk_student_name";
+function rememberStudentName(key, value){
+  try{ localStorage.setItem(key, value); }catch(e){}
+}
+function recallStudentName(key){
+  try{ return localStorage.getItem(key) || ''; }catch(e){ return ''; }
+}
+
+/* ===== Minha Canga (Painel) ===== */
+function renderMyCangaResult(student){
+  const el = document.getElementById('my-canga-result');
+  if(!student){ el.innerHTML = ''; return; }
+  const partner = partnerOf(student);
+  if(!partner){
+    el.innerHTML = `<div class="who-badge" style="display:flex;">Você é da <b>${student.cangaLabel}</b> — sua dupla ainda não foi cadastrada.</div>`;
+    return;
+  }
+  const link = waLink(partner.whatsapp);
+  el.innerHTML = `
+    <div class="who-badge" style="display:flex;gap:10px;align-items:center;">
+      ${avatarHTML(partner.name, 34)}
+      <div>
+        Sua dupla na <b>${student.cangaLabel}</b> é <b>${partner.name}</b><br>
+        <span class="student-wa">${partner.whatsapp || 'sem telefone cadastrado'}</span>
+      </div>
+    </div>
+    ${link ? `<a class="btn small wa" href="${link}" target="_blank" rel="noopener" style="margin-top:8px;display:inline-block;text-decoration:none;">Chamar no WhatsApp</a>` : ''}
+  `;
 }
 
 /* ===== Simulados ===== */
@@ -725,11 +836,12 @@ function overallSimuladoRanking(track){
 }
 
 function rankingRowsHTML(rows){
-  if(!rows.length) return '<div class="empty-state">Ainda sem dados.</div>';
+  if(!rows.length) return '<div class="empty-state">Ainda sem dados a mostrar — os primeiros resultados aparecem aqui assim que chegarem.</div>';
   return rows.map((r,i) => `
-    <div class="lb-row">
+    <div class="lb-row with-avatar">
       <span class="lb-rank">${i+1}</span>
-      <span><span class="lb-name">${r.name}</span><br><span class="lb-canga">${r.sub}</span></span>
+      <span class="lb-avatar-wrap">${avatarHTML(r.name, 26)}</span>
+      <span><span class="lb-name">${r.name}</span>${r.badge ? `<span class="badge-mini">${r.badge}</span>` : ''}<br><span class="lb-canga">${r.sub}</span></span>
       <span class="lb-hours">${r.value}</span>
       <span></span>
     </div>`).join('');
@@ -774,9 +886,190 @@ function renderSimOverallLeaderboard(){
     el.innerHTML = rankingRowsHTML(ranked.map(r => ({
       name: r.name,
       sub: `${r.cangaLabel} · ${r.count} simulado(s)`,
-      value: r.avg.toFixed(1) + '%'
+      value: r.avg.toFixed(1) + '%',
+      badge: r.count >= 3 ? '🎯 3+' : ''
     })));
   });
+}
+
+function daysUntil(dateStr){
+  if(!dateStr) return null;
+  const target = new Date(dateStr + 'T23:59:59');
+  const diffMs = target - new Date();
+  return Math.ceil(diffMs / 86400000);
+}
+function countdownChipHTML(sim){
+  if(!sim.isOpen || !sim.closesAt) return '';
+  const d = daysUntil(sim.closesAt);
+  if(d === null) return '';
+  if(d < 0) return '<span class="countdown-chip">Prazo encerrado</span>';
+  if(d === 0) return '<span class="countdown-chip">Fecha hoje</span>';
+  if(d === 1) return '<span class="countdown-chip">Fecha amanhã</span>';
+  return `<span class="countdown-chip">Fecha em ${d} dias</span>`;
+}
+
+/* ===== Compartilhar resultado (WhatsApp + Instagram Stories) ===== */
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight){
+  const words = text.split(' ');
+  let line = '', lines = [];
+  words.forEach(w => {
+    const test = line + w + ' ';
+    if(ctx.measureText(test).width > maxWidth && line){ lines.push(line); line = w + ' '; }
+    else { line = test; }
+  });
+  lines.push(line);
+  const startY = y - (lines.length-1)*lineHeight/2;
+  lines.forEach((l,i) => ctx.fillText(l.trim(), x, startY + i*lineHeight));
+}
+
+async function generateResultCanvas(sim, student, sc){
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080; canvas.height = 1920;
+  const ctx = canvas.getContext('2d');
+
+  const grad = ctx.createLinearGradient(0,0,1080,1920);
+  grad.addColorStop(0, '#0c0c0c');
+  grad.addColorStop(1, '#1c0805');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,1080,1920);
+  ctx.fillStyle = '#C8100A';
+  ctx.fillRect(0,0,1080,14);
+
+  try{
+    await document.fonts.load('400 60px Anton');
+    await document.fonts.load('600 40px Inter');
+    await document.fonts.load('500 30px "IBM Plex Mono"');
+  }catch(e){}
+
+  ctx.textAlign = 'center';
+
+  ctx.fillStyle = '#E8231A';
+  ctx.font = '400 54px Anton, sans-serif';
+  ctx.fillText('TRIBO CHIVUNK', 540, 190);
+  ctx.fillStyle = '#8f8b86';
+  ctx.font = '500 30px Inter, sans-serif';
+  ctx.fillText('Mentoria Chivunk · CBMSC', 540, 234);
+
+  ctx.fillStyle = '#1c1c1c';
+  roundRect(ctx, 420, 300, 240, 62, 31); ctx.fill();
+  ctx.fillStyle = '#E8231A';
+  ctx.font = '400 34px Anton, sans-serif';
+  ctx.fillText(simTrack(sim), 540, 342);
+
+  ctx.fillStyle = '#F2F0EC';
+  ctx.font = '400 46px Anton, sans-serif';
+  wrapCanvasText(ctx, sim.label.toUpperCase(), 540, 470, 900, 54);
+
+  ctx.fillStyle = '#F2F0EC';
+  ctx.font = '400 220px Anton, sans-serif';
+  ctx.fillText(sc.percent.toFixed(0) + '%', 540, 880);
+
+  ctx.fillStyle = '#8f8b86';
+  ctx.font = '500 40px Inter, sans-serif';
+  ctx.fillText(`${sc.correct} de ${sc.total} questões certas`, 540, 950);
+
+  ctx.fillStyle = '#F2F0EC';
+  ctx.font = '700 46px Inter, sans-serif';
+  ctx.fillText(student.name, 540, 1340);
+  ctx.fillStyle = '#8f8b86';
+  ctx.font = '500 32px Inter, sans-serif';
+  ctx.fillText(student.cangaLabel, 540, 1392);
+
+  ctx.fillStyle = '#5c5854';
+  ctx.font = '500 28px "IBM Plex Mono", monospace';
+  ctx.fillText('cangas.tribochivunk.com.br', 540, 1840);
+
+  return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+}
+
+function myScoreForSim(simuladoId){
+  const sim = (DATA.simulados||[]).find(s=>s.id===simuladoId);
+  const student = allStudents().find(s=>s.id===selectedSimStudentId);
+  if(!sim || !student) return null;
+  const sub = studentSubmission(sim.id, student.id);
+  if(!sub || !sim.answerKey) return null;
+  const sc = simuladoScore(sim, sub.answers);
+  return { sim, student, sc };
+}
+
+function shareWhatsApp(simuladoId){
+  const data = myScoreForSim(simuladoId);
+  if(!data) return;
+  const { sim, sc } = data;
+  const text = `Acabei de fazer o ${sim.label} da Tribo Chivunk: ${sc.correct}/${sc.total} questões certas (${sc.percent.toFixed(1)}%)! 💪🔥`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+}
+
+async function shareInstagram(simuladoId){
+  const data = myScoreForSim(simuladoId);
+  if(!data) return;
+  const { sim, student, sc } = data;
+  showToast('Gerando sua imagem...', 'warn');
+  const blob = await generateResultCanvas(sim, student, sc);
+  const fileName = 'resultado-' + sim.label.replace(/\s+/g,'-') + '.png';
+  if(navigator.canShare && typeof File !== 'undefined'){
+    const file = new File([blob], fileName, { type: 'image/png' });
+    if(navigator.canShare({ files: [file] })){
+      try{
+        await navigator.share({ files: [file], title: sim.label, text: 'Meu resultado na Tribo Chivunk! 💪' });
+        return;
+      }catch(e){ /* usuário cancelou ou não suportado — cai pro download */ }
+    }
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  showToast('Imagem baixada! Poste ela nos Stories do Instagram.', 'warn');
+}
+
+function evolutionSVG(points){
+  const w = 320, h = 90, pad = 10;
+  if(points.length < 2){
+    return null;
+  }
+  const stepX = (w - pad*2) / (points.length - 1);
+  const coords = points.map((p,i) => {
+    const x = pad + i*stepX;
+    const y = pad + (100 - p.percent)/100 * (h - pad*2);
+    return {x, y, p};
+  });
+  const line = coords.map(c=>`${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+  const dots = coords.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="var(--red-bright)"/>
+    <text x="${c.x.toFixed(1)}" y="${(c.y-8).toFixed(1)}" text-anchor="middle" font-size="10" fill="var(--gray)" font-family="IBM Plex Mono, monospace">${Math.round(c.p.percent)}%</text>`).join('');
+  return `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="overflow:visible;">
+    <polyline points="${line}" fill="none" stroke="var(--red)" stroke-width="2.5"/>
+    ${dots}
+  </svg>`;
+}
+
+function renderEvolution(track){
+  const el = document.getElementById('sim-evolution-' + track.toLowerCase());
+  if(!el) return;
+  if(!selectedSimStudentId){ el.innerHTML = ''; return; }
+  const sims = (DATA.simulados||[])
+    .filter(s => simTrack(s) === track && s.answerKey)
+    .sort((a,b)=> new Date(a.createdAt||0) - new Date(b.createdAt||0));
+  const points = [];
+  sims.forEach(sim => {
+    const sub = studentSubmission(sim.id, selectedSimStudentId);
+    if(!sub) return;
+    const sc = simuladoScore(sim, sub.answers);
+    if(sc) points.push({ label: sim.label, percent: sc.percent });
+  });
+  if(points.length < 2){ el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="evolution-card"><h3>Sua evolução</h3>${evolutionSVG(points)}</div>`;
 }
 
 function simCardHTML(sim){
@@ -790,9 +1083,14 @@ function simCardHTML(sim){
     actionBtn = `<button class="btn small" data-action="ranking" data-id="${sim.id}">Ver ranking</button>`;
   }
   let myLine = '';
+  let shareRow = '';
   if(mySub && sim.answerKey){
     const sc = simuladoScore(sim, mySub.answers);
     myLine = `<div class="card-meta">Sua nota: ${sc.correct}/${sc.total} (${sc.percent.toFixed(1)}%)</div>`;
+    shareRow = `<div class="share-row">
+      <button class="btn small wa" data-action="share-wa" data-id="${sim.id}">Compartilhar no WhatsApp</button>
+      <button class="btn small ig" data-action="share-ig" data-id="${sim.id}">Compartilhar no Instagram</button>
+    </div>`;
   } else if(mySub){
     myLine = '<div class="card-meta">Respostas enviadas — aguardando gabarito</div>';
   }
@@ -803,8 +1101,10 @@ function simCardHTML(sim){
       ${simuladoStatusBadge(sim)}
     </div>
     <div class="card-meta">${sim.numQuestions} questões</div>
+    ${countdownChipHTML(sim)}
     ${myLine}
     <div class="card-actions">${actionBtn}</div>
+    ${shareRow}
   </div>`;
 }
 
@@ -814,7 +1114,8 @@ function renderSimulados(){
     const list = document.getElementById('sim-list-' + track.toLowerCase());
     if(!list) return;
     const sims = (DATA.simulados||[]).filter(s => simTrack(s) === track).sort((a,b)=> b.label.localeCompare(a.label, undefined, {numeric:true}));
-    list.innerHTML = sims.length ? sims.map(simCardHTML).join('') : `<div class="empty-state">Nenhum simulado de ${track} cadastrado ainda.</div>`;
+    list.innerHTML = sims.length ? sims.map(simCardHTML).join('') : `<div class="empty-state">Nenhum simulado de ${track} por aqui ainda.</div>`;
+    renderEvolution(track);
   });
 }
 
@@ -920,6 +1221,41 @@ function openGabaritoModal(simuladoId){
   });
 }
 
+function openPrazoModal(simuladoId){
+  const sim = (DATA.simulados||[]).find(s=>s.id===simuladoId);
+  if(!sim) return;
+  document.getElementById('modal-title').textContent = 'Prazo — ' + sim.label;
+  document.getElementById('modal-body').innerHTML = `
+    <p class="hint">Data limite pra alunos responderem (opcional, só informativo — não fecha sozinho).</p>
+    <div class="field"><label>Prazo</label><input type="date" id="prazo-input" value="${sim.closesAt||''}"></div>
+    <button class="btn primary" id="prazo-save" style="margin-top:6px;">Salvar prazo</button>
+    <button class="btn" id="prazo-clear" style="margin-top:6px;">Remover prazo</button>
+    <div id="prazo-feedback"></div>
+  `;
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('modal').dataset.mode = 'prazo';
+
+  async function savePrazo(value){
+    const fb = document.getElementById('prazo-feedback');
+    fb.innerHTML = '<div class="warn-box">Salvando...</div>';
+    const saved = await mutateAndPersist(async (working) => {
+      const target = working.simulados.find(s=>s.id===sim.id);
+      if(!target) throw new Error('Simulado não encontrado.');
+      target.closesAt = value || null;
+    });
+    if(saved){
+      fb.innerHTML = '<div class="ok-box">Prazo atualizado!</div>';
+      renderGestaoSimulados();
+      renderSimulados();
+      setTimeout(()=>{ document.getElementById('modal').classList.remove('open'); }, 700);
+    } else {
+      fb.innerHTML = '<div class="warn-box">Não deu pra salvar agora. Tente novamente.</div>';
+    }
+  }
+  document.getElementById('prazo-save').addEventListener('click', () => savePrazo(document.getElementById('prazo-input').value));
+  document.getElementById('prazo-clear').addEventListener('click', () => savePrazo(null));
+}
+
 function gestaoSimCardHTML(sim){
   const subsCount = submissionsFor(sim.id).length;
   return `
@@ -928,10 +1264,12 @@ function gestaoSimCardHTML(sim){
       <span class="canga-label">${sim.label}</span>
       ${simuladoStatusBadge(sim)}
     </div>
-    <div class="card-meta">${sim.numQuestions} questões · ${subsCount} resposta(s) recebida(s)</div>
+    <div class="card-meta">${sim.numQuestions} questões · ${subsCount} resposta(s) recebida(s)${sim.closesAt ? ' · prazo: ' + new Date(sim.closesAt+'T00:00:00').toLocaleDateString('pt-BR') : ''}</div>
+    ${countdownChipHTML(sim)}
     <div class="card-actions">
       <button class="btn small" data-action="toggle" data-id="${sim.id}">${sim.isOpen ? 'Fechar lançamento' : 'Abrir lançamento'}</button>
       <button class="btn small" data-action="gabarito" data-id="${sim.id}">${sim.answerKey ? 'Editar gabarito' : 'Lançar gabarito'}</button>
+      <button class="btn small" data-action="prazo" data-id="${sim.id}">Prazo</button>
       <button class="btn small" data-action="sim-ranking" data-id="${sim.id}">Ranking</button>
       <button class="btn small danger" data-action="sim-delete" data-id="${sim.id}">Excluir</button>
     </div>
@@ -947,9 +1285,31 @@ function renderGestaoSimulados(){
   });
 }
 
+function gaugeSVG(pct, size){
+  size = size || 84;
+  const r = (size/2) - 7;
+  const c = 2 * Math.PI * r;
+  const offset = c - (Math.max(0,Math.min(100,pct))/100) * c;
+  const cx = size/2, cy = size/2;
+  return `
+  <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--line)" stroke-width="7"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--ok)" stroke-width="7"
+      stroke-dasharray="${c}" stroke-dashoffset="${offset}" stroke-linecap="round"
+      transform="rotate(-90 ${cx} ${cy})"/>
+    <text x="${cx}" y="${cy+5}" text-anchor="middle" fill="var(--white)" font-family="Anton, sans-serif" font-size="${Math.round(size*0.22)}">${Math.round(pct)}%</text>
+  </svg>`;
+}
+
 function renderStats(){
   const counts = {ok:0,warn:0,bad:0,gray:0,problema:0};
   DATA.cangas.forEach(c => counts[statusOf(c)]++);
+  const total = DATA.cangas.length || 1;
+  const activePct = (counts.ok / total) * 100;
+  document.getElementById("painel-gauge").innerHTML = `
+    ${gaugeSVG(activePct)}
+    <div class="gauge-text"><b>${counts.ok} de ${DATA.cangas.length}</b><span>Cangas ativas essa semana</span></div>
+  `;
   document.getElementById("stats").innerHTML = `
     <div class="stat neutral"><b>${DATA.cangas.length}</b><span>Cangas no total</span></div>
     <div class="stat ok"><b>${counts.ok}</b><span>Ativas</span></div>
@@ -970,7 +1330,7 @@ function renderLeaderboard(){
   });
   const ranked = Object.values(totals).filter(t=>t.hours>0).sort((a,b)=>b.hours-a.hours).slice(0,10);
   const el = document.getElementById("leaderboard");
-  if(!ranked.length){ el.innerHTML = '<div class="empty-state">Nenhuma canga registrou horas ainda. Assim que os check-ins começarem, o ranking aparece aqui.</div>'; return; }
+  if(!ranked.length){ el.innerHTML = '<div class="empty-state">Nenhuma canga registrou horas ainda — seja a primeira a aparecer aqui.</div>'; return; }
   el.innerHTML = ranked.map((r,i)=>`
     <div class="lb-row">
       <span class="lb-rank">${i+1}</span>
@@ -984,12 +1344,13 @@ function cardHTML(canga, forGestao){
   const st = statusOf(canga);
   const last = lastCheckinDateForCanga(canga);
   const lastTxt = last ? new Date(last).toLocaleDateString("pt-BR") : "—";
+  const streak = cangaStreak(canga);
   const s1 = canga.students[0], s2 = canga.students[1];
   function studentBlock(s){
     if(!s) return '<div class="student-empty">vaga em aberto</div>';
     const link = waLink(s.whatsapp);
     const hrs = totalHoursForStudent(s.id);
-    return `<div class="student-name" title="${s.name}">${s.name}</div>`
+    return `<div class="student-name-row">${avatarHTML(s.name,24)}<div class="student-name" title="${s.name}">${s.name}</div></div>`
       + (link ? `<a class="student-wa" href="${link}" target="_blank" rel="noopener">${s.whatsapp}</a>` : `<span class="student-wa">${s.whatsapp||''}</span>`)
       + `<span class="student-hours">${hrs.toFixed(1)}h acumuladas</span>`;
   }
@@ -1009,6 +1370,7 @@ function cardHTML(canga, forGestao){
       <div class="students">${studentBlock(s2)}</div>
     </div>
     <div class="card-meta">Último check-in: ${lastTxt}</div>
+    ${streakBadgeHTML(streak)}
     <div class="card-actions">${actions}</div>
   </div>`;
 }
@@ -1029,16 +1391,16 @@ function filteredCangas(search, filter){
 function renderGrid(){
   const list = filteredCangas(currentSearch, currentFilter);
   const grid = document.getElementById("grid");
-  grid.innerHTML = list.length ? list.map(c=>cardHTML(c,false)).join("") : '<div class="empty-state">Nenhuma canga encontrada.</div>';
+  grid.innerHTML = list.length ? list.map(c=>cardHTML(c,false)).join("") : '<div class="empty-state">Nenhuma canga por aqui ainda — ajuste a busca ou o filtro.</div>';
 }
 function renderGestaoGrid(){
   const q = document.getElementById("gestao-search").value;
   const list = filteredCangas(q, "todas");
   const grid = document.getElementById("gestao-grid");
-  grid.innerHTML = list.length ? list.map(c=>cardHTML(c,true)).join("") : '<div class="empty-state">Nenhuma canga encontrada.</div>';
+  grid.innerHTML = list.length ? list.map(c=>cardHTML(c,true)).join("") : '<div class="empty-state">Nenhuma canga por aqui ainda — ajuste a busca ou cadastre uma nova.</div>';
 }
 
-function renderPainel(){ renderStats(); renderLeaderboard(); renderGrid(); }
+function renderPainel(){ renderStats(); renderLeaderboard(); }
 
 function populateStudentDatalist(){
   const dl = document.getElementById("student-list");
@@ -1146,6 +1508,17 @@ function openEditModal(id){
 document.addEventListener("DOMContentLoaded", async () => {
   await loadData();
   renderPainel();
+  populateStudentDatalist();
+
+  // Minha Canga (Painel)
+  const myCangaSearch = document.getElementById("my-canga-search");
+  myCangaSearch.value = recallStudentName(STUDENT_NAME_KEY);
+  myCangaSearch.addEventListener("input", () => {
+    const student = findStudentBySearchValue(myCangaSearch.value);
+    renderMyCangaResult(student);
+    if(student) rememberStudentName(STUDENT_NAME_KEY, myCangaSearch.value);
+  });
+  if(myCangaSearch.value) myCangaSearch.dispatchEvent(new Event("input"));
 
   let gestaoUnlocked = false;
   document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", async () => {
@@ -1157,19 +1530,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     switchView(b.dataset.view);
   }));
 
-  document.getElementById("search").addEventListener("input", (e) => { currentSearch = e.target.value; renderGrid(); });
-  document.querySelectorAll(".filter-chip").forEach(chip => {
-    chip.addEventListener("click", () => {
-      document.querySelectorAll(".filter-chip").forEach(c=>c.classList.remove("active"));
-      chip.classList.add("active"); currentFilter = chip.dataset.filter; renderGrid();
-    });
-  });
   document.getElementById("gestao-search").addEventListener("input", renderGestaoGrid);
 
-  document.getElementById("grid").addEventListener("click", (e) => {
-    const btn = e.target.closest("button[data-action]"); if(!btn) return;
-    if(btn.dataset.action === "history") openHistoryModal(btn.dataset.id);
-  });
   document.getElementById("gestao-grid").addEventListener("click", async (e) => {
     const btn = e.target.closest("button[data-action]"); if(!btn) return;
     const id = btn.dataset.id;
@@ -1199,6 +1561,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Simulados — aba do aluno
   const simSearchInput = document.getElementById("sim-student-search");
+  simSearchInput.value = recallStudentName(STUDENT_NAME_KEY);
   simSearchInput.addEventListener("input", () => {
     const student = findStudentBySearchValue(simSearchInput.value);
     const who = document.getElementById("sim-who");
@@ -1206,17 +1569,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       selectedSimStudentId = student.id;
       who.style.display = "flex";
       who.innerHTML = `Você: <b>${student.name}</b> — ${student.cangaLabel}`;
+      rememberStudentName(STUDENT_NAME_KEY, simSearchInput.value);
     } else {
       selectedSimStudentId = null;
       who.style.display = "none";
     }
     renderSimulados();
   });
+  if(simSearchInput.value) simSearchInput.dispatchEvent(new Event("input"));
 
   document.getElementById("sim-lists-wrap").addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-action]"); if(!btn) return;
     if(btn.dataset.action === "answer") openAnswerModal(btn.dataset.id);
     if(btn.dataset.action === "ranking") openSimRankingModal(btn.dataset.id);
+    if(btn.dataset.action === "share-wa") shareWhatsApp(btn.dataset.id);
+    if(btn.dataset.action === "share-ig") shareInstagram(btn.dataset.id);
   });
 
   // Simulados — aba de gestão
@@ -1251,6 +1618,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       else showToast("Não deu pra salvar agora. Tente novamente em alguns segundos.", "warn");
     }
     if(btn.dataset.action === "gabarito") openGabaritoModal(id);
+    if(btn.dataset.action === "prazo") openPrazoModal(id);
     if(btn.dataset.action === "sim-ranking") openSimRankingModal(id);
     if(btn.dataset.action === "sim-delete"){
       const ok = await showConfirm("Excluir simulado?", `Excluir ${sim.label}? Isso apaga todas as respostas e o gabarito.`);
@@ -1270,6 +1638,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("sim-new-submit").addEventListener("click", async () => {
     const name = document.getElementById("sim-new-name").value.trim();
     const numq = parseInt(document.getElementById("sim-new-numq").value) || 50;
+    const closesAt = document.getElementById("sim-new-closes").value || null;
     const fb = document.getElementById("sim-new-feedback");
     const btn = document.getElementById("sim-new-submit");
     btn.disabled = true;
@@ -1287,6 +1656,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         numQuestions: numq,
         answerKey: null,
         isOpen: true,
+        closesAt: closesAt,
         createdAt: new Date().toISOString()
       });
     });
@@ -1311,6 +1681,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         ensureSimData(DATA);
         renderPainel();
         populateStudentDatalist();
+        const myCangaSearchEl = document.getElementById("my-canga-search");
+        if(myCangaSearchEl.value) renderMyCangaResult(findStudentBySearchValue(myCangaSearchEl.value));
         if(document.getElementById("view-gestao").classList.contains("active")){ renderGestaoGrid(); renderGestaoSimulados(); }
         if(document.getElementById("view-simulados").classList.contains("active")) renderSimulados();
       }
@@ -1324,25 +1696,39 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Check-in tab logic
   const searchInput = document.getElementById("ci-student-search");
+  searchInput.value = recallStudentName(STUDENT_NAME_KEY);
   searchInput.addEventListener("input", () => {
     const student = findStudentBySearchValue(searchInput.value);
     const who = document.getElementById("ci-who");
     const submitBtn = document.getElementById("ci-submit");
+    const partnerBox = document.getElementById("ci-partner-status");
     if(student){
       selectedStudentId = student.id;
       who.style.display = "flex";
       who.innerHTML = `Sua canga: <b>${student.cangaLabel}</b>`;
       submitBtn.disabled = false;
+      rememberStudentName(STUDENT_NAME_KEY, searchInput.value);
       const hist = studentCheckins(student.id).slice(0,3);
       document.getElementById("ci-history").innerHTML = hist.length ? (
         '<div class="hint" style="margin-bottom:6px;">Seus últimos check-ins:</div>' +
         hist.map(h=>`<div class="hi">${h.week} — estudou ${h.hoursDone||0}h, ${h.workouts||0} treino(s)</div>`).join("")
       ) : "";
+      const partner = partnerOf(student);
+      if(partner){
+        const partnerDidThisWeek = DATA.checkins.some(ci => ci.studentId === partner.id && ci.week === isoWeek(new Date()));
+        partnerBox.innerHTML = partnerDidThisWeek
+          ? `<div class="partner-status ok">Sua dupla <b>${partner.name}</b> já fez check-in essa semana ✓</div>`
+          : `<div class="partner-status warn">Sua dupla <b>${partner.name}</b> ainda não fez check-in essa semana — chama ela!</div>`;
+      } else {
+        partnerBox.innerHTML = "";
+      }
     } else {
       selectedStudentId = null; who.style.display = "none"; submitBtn.disabled = true;
       document.getElementById("ci-history").innerHTML = "";
+      partnerBox.innerHTML = "";
     }
   });
+  if(searchInput.value) searchInput.dispatchEvent(new Event("input"));
 
   document.getElementById("toggle-sim").addEventListener("click", () => {
     calledPartner = true;
