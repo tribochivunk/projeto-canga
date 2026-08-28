@@ -195,6 +195,12 @@
   .qopt:hover{border-color:var(--gray);color:var(--white);}
   .qopt.selected{background:var(--red);border-color:var(--red);color:#fff;}
   .qsummary{font-size:12px;color:var(--gray);font-family:'IBM Plex Mono',monospace;margin-top:6px;}
+
+  .track-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px 28px;align-items:start;}
+  .track-col > .section-title:first-child{margin-top:0;}
+  .leaderboard .lb-row:nth-child(n+4):nth-child(-n+10) .lb-rank{
+    border-color:var(--red-bright);color:var(--red-bright);background:var(--panel-raised);
+  }
 </style>
 </head>
 <body>
@@ -290,11 +296,20 @@
       </div>
     </div>
 
-    <h2 class="section-title"><span class="bar"></span>Ranking Geral — Acumulado</h2>
-    <div class="leaderboard" id="sim-overall-leaderboard"></div>
-
-    <h2 class="section-title"><span class="bar"></span>Simulados</h2>
-    <div class="grid" id="sim-list"></div>
+    <div class="track-columns" id="sim-lists-wrap">
+      <div class="track-col">
+        <h2 class="section-title"><span class="bar"></span>CFP — Ranking Geral</h2>
+        <div class="leaderboard" id="sim-overall-leaderboard-cfp"></div>
+        <h2 class="section-title"><span class="bar"></span>CFP — Simulados</h2>
+        <div class="grid" id="sim-list-cfp"></div>
+      </div>
+      <div class="track-col">
+        <h2 class="section-title"><span class="bar"></span>CFO — Ranking Geral</h2>
+        <div class="leaderboard" id="sim-overall-leaderboard-cfo"></div>
+        <h2 class="section-title"><span class="bar"></span>CFO — Simulados</h2>
+        <div class="grid" id="sim-list-cfo"></div>
+      </div>
+    </div>
   </section>
 
   <section id="view-gestao" class="view">
@@ -326,14 +341,30 @@
     <div class="form-card" style="margin-bottom:24px;">
       <h2>Novo simulado</h2>
       <p class="hint">Cria um simulado novo. Os alunos só podem lançar respostas enquanto estiver aberto.</p>
+      <div class="field">
+        <label>Prova</label>
+        <div class="toggle-row">
+          <div class="toggle-opt selected" data-val="CFP" id="sim-new-track-cfp">CFP</div>
+          <div class="toggle-opt" data-val="CFO" id="sim-new-track-cfo">CFO</div>
+        </div>
+      </div>
       <div class="field-row">
-        <div class="field"><label>Nome</label><input type="text" id="sim-new-name" placeholder="Ex: Simulado 01"></div>
+        <div class="field"><label>Nome</label><input type="text" id="sim-new-name" placeholder="Ex: CFP - Simulado 01"></div>
         <div class="field"><label>Nº de questões</label><input type="number" id="sim-new-numq" min="1" value="50"></div>
       </div>
       <button class="btn primary" id="sim-new-submit">Criar simulado</button>
       <div id="sim-new-feedback"></div>
     </div>
-    <div class="grid" id="gestao-sim-grid"></div>
+    <div class="track-columns" id="gestao-sim-lists-wrap">
+      <div class="track-col">
+        <h2 class="section-title"><span class="bar"></span>CFP</h2>
+        <div class="grid" id="gestao-sim-grid-cfp"></div>
+      </div>
+      <div class="track-col">
+        <h2 class="section-title"><span class="bar"></span>CFO</h2>
+        <div class="grid" id="gestao-sim-grid-cfo"></div>
+      </div>
+    </div>
   </section>
 
   <footer>Tribo Chivunk — dados salvos automaticamente para todo mundo que abrir este link.</footer>
@@ -485,6 +516,7 @@ function ensureSimData(d){
   if(!Array.isArray(d.simuladoAnswers)) d.simuladoAnswers = [];
 }
 let selectedSimStudentId = null;
+let simNewTrack = 'CFP';
 
 const SUPABASE_URL = "https://wfdnhjbuaqzmoikrtuut.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bOXY5_8xLv56bo72N8Uneg_tCxdsxxQ";
@@ -633,9 +665,12 @@ function totalHoursForStudent(id){
 
 /* ===== Simulados ===== */
 
-function nextSimuladoNumber(){
+const SIM_TRACKS = ['CFP','CFO'];
+function simTrack(sim){ return sim.track === 'CFO' ? 'CFO' : 'CFP'; }
+
+function nextSimuladoNumber(track){
   let max = 0;
-  (DATA.simulados||[]).forEach(s => { const m = s.label.match(/(\d+)/); if(m) max = Math.max(max, parseInt(m[1],10)); });
+  (DATA.simulados||[]).filter(s => simTrack(s) === track).forEach(s => { const m = s.label.match(/(\d+)/); if(m) max = Math.max(max, parseInt(m[1],10)); });
   return max + 1;
 }
 
@@ -667,9 +702,10 @@ function simuladoRanking(simulado){
   return scored;
 }
 
-function overallSimuladoRanking(){
+function overallSimuladoRanking(track){
   const byStudent = {};
   (DATA.simulados||[]).forEach(sim => {
+    if(simTrack(sim) !== track) return;
     if(!sim.answerKey) return;
     submissionsFor(sim.id).forEach(sub => {
       const sc = simuladoScore(sim, sub.answers);
@@ -686,6 +722,17 @@ function overallSimuladoRanking(){
   }));
   list.sort((a,b) => b.avg - a.avg);
   return list;
+}
+
+function rankingRowsHTML(rows){
+  if(!rows.length) return '<div class="empty-state">Ainda sem dados.</div>';
+  return rows.map((r,i) => `
+    <div class="lb-row">
+      <span class="lb-rank">${i+1}</span>
+      <span><span class="lb-name">${r.name}</span><br><span class="lb-canga">${r.sub}</span></span>
+      <span class="lb-hours">${r.value}</span>
+      <span></span>
+    </div>`).join('');
 }
 
 function simuladoStatusBadge(sim){
@@ -720,50 +767,55 @@ function wireQuestionGrid(container, answers){
 }
 
 function renderSimOverallLeaderboard(){
-  const el = document.getElementById('sim-overall-leaderboard');
-  const ranked = overallSimuladoRanking().slice(0,10);
-  el.innerHTML = ranked.length ? ranked.map((r,i)=>`
-    <div class="lb-row">
-      <span class="lb-rank">${i+1}</span>
-      <span><span class="lb-name">${r.name}</span><br><span class="lb-canga">${r.cangaLabel} · ${r.count} simulado(s)</span></span>
-      <span class="lb-hours">${r.avg.toFixed(1)}%</span>
-      <span></span>
-    </div>`).join('') : '<div class="empty-state">Ainda sem simulados corrigidos.</div>';
+  SIM_TRACKS.forEach(track => {
+    const el = document.getElementById('sim-overall-leaderboard-' + track.toLowerCase());
+    if(!el) return;
+    const ranked = overallSimuladoRanking(track);
+    el.innerHTML = rankingRowsHTML(ranked.map(r => ({
+      name: r.name,
+      sub: `${r.cangaLabel} · ${r.count} simulado(s)`,
+      value: r.avg.toFixed(1) + '%'
+    })));
+  });
+}
+
+function simCardHTML(sim){
+  const mySub = selectedSimStudentId ? studentSubmission(sim.id, selectedSimStudentId) : null;
+  let actionBtn = '';
+  if(sim.isOpen){
+    actionBtn = selectedSimStudentId
+      ? `<button class="btn small primary" data-action="answer" data-id="${sim.id}">${mySub ? 'Editar respostas' : 'Responder'}</button>`
+      : '<button class="btn small" disabled>Selecione seu nome acima</button>';
+  } else if(sim.answerKey){
+    actionBtn = `<button class="btn small" data-action="ranking" data-id="${sim.id}">Ver ranking</button>`;
+  }
+  let myLine = '';
+  if(mySub && sim.answerKey){
+    const sc = simuladoScore(sim, mySub.answers);
+    myLine = `<div class="card-meta">Sua nota: ${sc.correct}/${sc.total} (${sc.percent.toFixed(1)}%)</div>`;
+  } else if(mySub){
+    myLine = '<div class="card-meta">Respostas enviadas — aguardando gabarito</div>';
+  }
+  return `
+  <div class="card" data-id="${sim.id}">
+    <div class="card-top">
+      <span class="canga-label">${sim.label}</span>
+      ${simuladoStatusBadge(sim)}
+    </div>
+    <div class="card-meta">${sim.numQuestions} questões</div>
+    ${myLine}
+    <div class="card-actions">${actionBtn}</div>
+  </div>`;
 }
 
 function renderSimulados(){
   renderSimOverallLeaderboard();
-  const list = document.getElementById('sim-list');
-  const sims = [...(DATA.simulados||[])].sort((a,b)=> b.label.localeCompare(a.label, undefined, {numeric:true}));
-  if(!sims.length){ list.innerHTML = '<div class="empty-state">Nenhum simulado cadastrado ainda.</div>'; return; }
-  list.innerHTML = sims.map(sim => {
-    const mySub = selectedSimStudentId ? studentSubmission(sim.id, selectedSimStudentId) : null;
-    let actionBtn = '';
-    if(sim.isOpen){
-      actionBtn = selectedSimStudentId
-        ? `<button class="btn small primary" data-action="answer" data-id="${sim.id}">${mySub ? 'Editar respostas' : 'Responder'}</button>`
-        : '<button class="btn small" disabled>Selecione seu nome acima</button>';
-    } else if(sim.answerKey){
-      actionBtn = `<button class="btn small" data-action="ranking" data-id="${sim.id}">Ver ranking</button>`;
-    }
-    let myLine = '';
-    if(mySub && sim.answerKey){
-      const sc = simuladoScore(sim, mySub.answers);
-      myLine = `<div class="card-meta">Sua nota: ${sc.correct}/${sc.total} (${sc.percent.toFixed(1)}%)</div>`;
-    } else if(mySub){
-      myLine = '<div class="card-meta">Respostas enviadas — aguardando gabarito</div>';
-    }
-    return `
-    <div class="card" data-id="${sim.id}">
-      <div class="card-top">
-        <span class="canga-label">${sim.label}</span>
-        ${simuladoStatusBadge(sim)}
-      </div>
-      <div class="card-meta">${sim.numQuestions} questões</div>
-      ${myLine}
-      <div class="card-actions">${actionBtn}</div>
-    </div>`;
-  }).join('');
+  SIM_TRACKS.forEach(track => {
+    const list = document.getElementById('sim-list-' + track.toLowerCase());
+    if(!list) return;
+    const sims = (DATA.simulados||[]).filter(s => simTrack(s) === track).sort((a,b)=> b.label.localeCompare(a.label, undefined, {numeric:true}));
+    list.innerHTML = sims.length ? sims.map(simCardHTML).join('') : `<div class="empty-state">Nenhum simulado de ${track} cadastrado ainda.</div>`;
+  });
 }
 
 function openAnswerModal(simuladoId){
@@ -814,13 +866,13 @@ function openAnswerModal(simuladoId){
 function openSimRankingModal(simuladoId){
   const sim = (DATA.simulados||[]).find(s=>s.id===simuladoId);
   if(!sim) return;
-  document.getElementById('modal-title').textContent = sim.label + ' — Ranking';
+  document.getElementById('modal-title').textContent = sim.label + ' — Ranking (' + simTrack(sim) + ')';
   const ranked = simuladoRanking(sim);
-  document.getElementById('modal-body').innerHTML = ranked.length ? ranked.map((r,i)=>`
-    <div class="mini-history hi" style="margin-top:8px;">
-      <b>${i+1}º — ${r.studentName}</b> (${r.cangaLabel})<br>
-      ${r.correct}/${r.total} acertos — ${r.percent.toFixed(1)}%
-    </div>`).join('') : '<div class="empty-state">Ninguém respondeu ainda.</div>';
+  document.getElementById('modal-body').innerHTML = '<div class="leaderboard">' + rankingRowsHTML(ranked.map(r => ({
+    name: r.studentName,
+    sub: r.cangaLabel,
+    value: `${r.correct}/${r.total} (${r.percent.toFixed(1)}%)`
+  }))) + '</div>';
   document.getElementById('modal').classList.add('open');
   document.getElementById('modal').dataset.mode = 'sim-ranking';
 }
@@ -887,9 +939,12 @@ function gestaoSimCardHTML(sim){
 }
 
 function renderGestaoSimulados(){
-  const grid = document.getElementById('gestao-sim-grid');
-  const sims = [...(DATA.simulados||[])].sort((a,b)=> b.label.localeCompare(a.label, undefined, {numeric:true}));
-  grid.innerHTML = sims.length ? sims.map(gestaoSimCardHTML).join('') : '<div class="empty-state">Nenhum simulado cadastrado.</div>';
+  SIM_TRACKS.forEach(track => {
+    const grid = document.getElementById('gestao-sim-grid-' + track.toLowerCase());
+    if(!grid) return;
+    const sims = (DATA.simulados||[]).filter(s => simTrack(s) === track).sort((a,b)=> b.label.localeCompare(a.label, undefined, {numeric:true}));
+    grid.innerHTML = sims.length ? sims.map(gestaoSimCardHTML).join('') : '<div class="empty-state">Nenhum simulado cadastrado.</div>';
+  });
 }
 
 function renderStats(){
@@ -1018,7 +1073,7 @@ function switchView(view){
   if(view === "simulados"){ populateStudentDatalist(); renderSimulados(); }
   if(view === "gestao"){
     document.getElementById("next-number").textContent = "CANGA " + String(nextCangaNumber()).padStart(2,"0");
-    document.getElementById("sim-new-name").placeholder = "Simulado " + String(nextSimuladoNumber()).padStart(2,"0");
+    document.getElementById("sim-new-name").placeholder = simNewTrack + " - Simulado " + String(nextSimuladoNumber(simNewTrack)).padStart(2,"0");
     renderGestaoGrid();
     renderGestaoSimulados();
   }
@@ -1158,14 +1213,27 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderSimulados();
   });
 
-  document.getElementById("sim-list").addEventListener("click", (e) => {
+  document.getElementById("sim-lists-wrap").addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-action]"); if(!btn) return;
     if(btn.dataset.action === "answer") openAnswerModal(btn.dataset.id);
     if(btn.dataset.action === "ranking") openSimRankingModal(btn.dataset.id);
   });
 
   // Simulados — aba de gestão
-  document.getElementById("gestao-sim-grid").addEventListener("click", async (e) => {
+  document.getElementById("sim-new-track-cfp").addEventListener("click", () => {
+    simNewTrack = "CFP";
+    document.getElementById("sim-new-track-cfp").classList.add("selected");
+    document.getElementById("sim-new-track-cfo").classList.remove("selected");
+    document.getElementById("sim-new-name").placeholder = simNewTrack + " - Simulado " + String(nextSimuladoNumber(simNewTrack)).padStart(2,"0");
+  });
+  document.getElementById("sim-new-track-cfo").addEventListener("click", () => {
+    simNewTrack = "CFO";
+    document.getElementById("sim-new-track-cfo").classList.add("selected");
+    document.getElementById("sim-new-track-cfp").classList.remove("selected");
+    document.getElementById("sim-new-name").placeholder = simNewTrack + " - Simulado " + String(nextSimuladoNumber(simNewTrack)).padStart(2,"0");
+  });
+
+  document.getElementById("gestao-sim-lists-wrap").addEventListener("click", async (e) => {
     const btn = e.target.closest("button[data-action]"); if(!btn) return;
     const id = btn.dataset.id;
     const sim = DATA.simulados.find(s=>s.id===id);
@@ -1205,15 +1273,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     const fb = document.getElementById("sim-new-feedback");
     const btn = document.getElementById("sim-new-submit");
     btn.disabled = true;
+    const track = simNewTrack;
     let createdLabel = "";
     const saved = await mutateAndPersist(async (working) => {
       let max = 0;
-      working.simulados.forEach(s => { const m = s.label.match(/(\d+)/); if(m) max = Math.max(max, parseInt(m[1],10)); });
+      working.simulados.filter(s => (s.track === "CFO" ? "CFO" : "CFP") === track).forEach(s => { const m = s.label.match(/(\d+)/); if(m) max = Math.max(max, parseInt(m[1],10)); });
       const num = max + 1;
-      createdLabel = name || ("Simulado " + String(num).padStart(2,"0"));
+      createdLabel = name || (track + " - Simulado " + String(num).padStart(2,"0"));
       working.simulados.push({
         id: "sim" + Date.now() + Math.random().toString(36).slice(2,6),
         label: createdLabel,
+        track: track,
         numQuestions: numq,
         answerKey: null,
         isOpen: true,
@@ -1225,7 +1295,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       fb.innerHTML = `<div class="ok-box">${createdLabel} criado.</div>`;
       document.getElementById("sim-new-name").value = "";
       document.getElementById("sim-new-numq").value = "50";
-      document.getElementById("sim-new-name").placeholder = "Simulado " + String(nextSimuladoNumber()).padStart(2,"0");
+      document.getElementById("sim-new-name").placeholder = track + " - Simulado " + String(nextSimuladoNumber(track)).padStart(2,"0");
       renderGestaoSimulados();
     } else {
       fb.innerHTML = `<div class="warn-box">Não deu pra criar agora. Tente novamente em alguns segundos.</div>`;
