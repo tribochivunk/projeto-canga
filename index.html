@@ -308,6 +308,26 @@
     .yoke-head .who{font-size:21px;}
     .lb-row{padding:12px 14px;gap:10px;}
   }
+  .mentoria-link{display:inline-flex;align-items:center;gap:6px;flex:none;text-decoration:none;
+    background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:9px 16px;border-radius:999px;}
+  .mentoria-link:hover{background:var(--red-bright);}
+  .mentoria-link svg{width:16px;height:16px;}
+  @media (max-width:720px){
+    header.top{justify-content:space-between!important;}
+    .mentoria-link{font-size:13px;padding:7px 12px;}
+  }
+  @media (max-width:360px){ .mentoria-link span{display:none;} .mentoria-link{padding:8px;} }
+  .essay-row{display:grid;grid-template-columns:1fr 92px 72px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);}
+  .essay-row:first-child{border-top:0;}
+  .essay-row .nm{font-weight:600;font-size:14.5px;line-height:1.3;}
+  .essay-row .meta{font-size:12.5px;color:var(--gray);}
+  .essay-row input{padding:9px 10px;text-align:center;font-size:16px;}
+  .essay-row .final{text-align:right;font-family:var(--display);font-weight:700;font-size:16px;}
+  .essay-row .final small{display:block;font-family:var(--body);font-weight:500;font-size:11.5px;color:var(--gray);}
+  .essay-list{max-height:52vh;overflow:auto;margin:6px 0 14px;}
+  .score-lines{display:flex;flex-direction:column;gap:2px;font-size:14px;}
+  .score-lines .total{font-family:var(--display);font-weight:700;font-size:18px;}
+  .score-lines .pend{color:var(--warn);font-weight:600;}
 </style>
 </head>
 <body>
@@ -320,6 +340,10 @@
       <button class="tab-btn" data-view="simulados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6M9 10h6M9 14h6M9 18h3"/></svg><span>Simulados</span></button>
       <button class="tab-btn" data-view="gestao" id="gestao-tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Gestão</span></button>
     </nav>
+    <a class="mentoria-link" href="https://app.mentoriachivunk.com.br/" target="_blank" rel="noopener">
+      <span>Acessar a Mentoria</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/></svg>
+    </a>
   </header>
 
   <section id="view-painel" class="view active">
@@ -472,6 +496,13 @@
         <div class="toggle-row">
           <div class="toggle-opt selected" data-val="CFP" id="sim-new-track-cfp">CFP</div>
           <div class="toggle-opt" data-val="CFO" id="sim-new-track-cfo">CFO</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Tem redação?</label>
+        <div class="toggle-row">
+          <div class="toggle-opt selected" id="sim-new-essay-yes">Sim, vale 25% da nota final</div>
+          <div class="toggle-opt" id="sim-new-essay-no">Não, só objetiva</div>
         </div>
       </div>
       <div class="field-row">
@@ -644,12 +675,14 @@ function yokeSVG(){
 }
 
 function ensureSimData(d){
+  if(!Array.isArray(d.simuladoEssays)) d.simuladoEssays = [];
   if(!Array.isArray(d.simulados)) d.simulados = [];
   if(!Array.isArray(d.simuladoAnswers)) d.simuladoAnswers = [];
   if(!Array.isArray(d.studentGoals)) d.studentGoals = [];
 }
 let selectedSimStudentId = null;
 let simNewTrack = 'CFP';
+let simNewEssay = true;
 
 const SUPABASE_URL = "https://wfdnhjbuaqzmoikrtuut.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bOXY5_8xLv56bo72N8Uneg_tCxdsxxQ";
@@ -1029,6 +1062,35 @@ function studentSubmission(simuladoId, studentId){
   return (DATA.simuladoAnswers||[]).find(a => a.simuladoId === simuladoId && a.studentId === studentId) || null;
 }
 
+/* ===== Redação: nota final = 75% objetiva + 25% redação ===== */
+const ESSAY_WEIGHT = 0.25;
+function simHasEssay(sim){ return sim.hasEssay !== false; }
+function essayFor(simId, studentId){
+  return (DATA.simuladoEssays||[]).find(e => e.simuladoId === simId && e.studentId === studentId) || null;
+}
+function fmtNum(v, d){
+  return Number(v).toFixed(d === undefined ? 1 : d).replace(".", ",");
+}
+function parseEssay(raw){
+  const t = String(raw||"").trim().replace(",", ".");
+  if(t === "") return null;
+  const v = Number(t);
+  if(!isFinite(v) || v < 0 || v > 10) return NaN;
+  return Math.round(v * 100) / 100;
+}
+/* resultado de um aluno num simulado: objetiva, redação e nota final (0 a 100) */
+function simResult(sim, studentId){
+  const sub = studentSubmission(sim.id, studentId);
+  const sc = sub && sim.answerKey ? simuladoScore(sim, sub.answers) : null;
+  if(!simHasEssay(sim)){
+    return { sc, essay: null, final: sc ? sc.percent : null, pendingEssay: false, value: sc ? sc.percent : null };
+  }
+  const e = essayFor(sim.id, studentId);
+  const essay = e ? e.score : null;
+  const final = (sc && essay !== null) ? (1 - ESSAY_WEIGHT) * sc.percent + ESSAY_WEIGHT * essay * 10 : null;
+  return { sc, essay, final, pendingEssay: !!sc && essay === null, value: final !== null ? final : (sc ? sc.percent : null) };
+}
+
 function simuladoScore(simulado, answers){
   if(!simulado.answerKey) return null;
   let correct = 0;
@@ -1099,10 +1161,10 @@ function readSubjectRows(container){
 
 function simuladoRanking(simulado){
   const scored = submissionsFor(simulado.id).map(s => {
-    const sc = simuladoScore(simulado, s.answers);
-    return sc ? {...s, ...sc} : null;
+    const r = simResult(simulado, s.studentId);
+    return r.sc ? {...s, ...r.sc, result: r} : null;
   }).filter(Boolean);
-  scored.sort((a,b) => b.correct - a.correct || (new Date(a.submittedAt) - new Date(b.submittedAt)));
+  scored.sort((a,b) => (b.result.value - a.result.value) || (new Date(a.submittedAt) - new Date(b.submittedAt)));
   return scored;
 }
 
@@ -1112,10 +1174,10 @@ function overallSimuladoRanking(track){
     if(simTrack(sim) !== track) return;
     if(!sim.answerKey) return;
     submissionsFor(sim.id).forEach(sub => {
-      const sc = simuladoScore(sim, sub.answers);
-      if(!sc) return;
+      const r = simResult(sim, sub.studentId);
+      if(r.value === null) return;
       if(!byStudent[sub.studentId]) byStudent[sub.studentId] = {name: sub.studentName, cangaLabel: sub.cangaLabel, percents: []};
-      byStudent[sub.studentId].percents.push(sc.percent);
+      byStudent[sub.studentId].percents.push(r.value);
     });
   });
   const list = Object.values(byStudent).map(s => ({
@@ -1179,7 +1241,7 @@ function renderSimOverallLeaderboard(){
     el.innerHTML = rankingRowsHTML(ranked.map(r => ({
       name: r.name,
       sub: `${r.cangaLabel} · ${r.count} simulado(s)`,
-      value: r.avg.toFixed(1) + '%',
+      value: fmtNum(r.avg),
       badge: r.count >= 3 ? '3+' : ''
     })));
   });
@@ -1224,7 +1286,7 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight){
   lines.forEach((l,i) => ctx.fillText(l.trim(), x, startY + i*lineHeight));
 }
 
-async function generateResultCanvas(sim, student, sc){
+async function generateResultCanvas(sim, student, sc, r){
   const canvas = document.createElement('canvas');
   canvas.width = 1080; canvas.height = 1920;
   const ctx = canvas.getContext('2d');
@@ -1264,11 +1326,18 @@ async function generateResultCanvas(sim, student, sc){
 
   ctx.fillStyle = '#F2F0EC';
   ctx.font = '400 220px Anton, sans-serif';
-  ctx.fillText(sc.percent.toFixed(0) + '%', 540, 880);
+  const hasFinal = r && simHasEssay(sim) && r.final !== null;
+  ctx.fillText(hasFinal ? fmtNum(r.final) : (sc.percent.toFixed(0) + '%'), 540, 880);
 
   ctx.fillStyle = '#8f8b86';
   ctx.font = '500 40px Inter, sans-serif';
-  ctx.fillText(`${sc.correct} de ${sc.total} questões certas`, 540, 950);
+  if(hasFinal){
+    ctx.fillText('nota final', 540, 950);
+    ctx.font = '500 34px Inter, sans-serif';
+    ctx.fillText(`objetiva ${sc.correct}/${sc.total} e redação ${fmtNum(r.essay)}`, 540, 1010);
+  } else {
+    ctx.fillText(`${sc.correct} de ${sc.total} questões certas`, 540, 950);
+  }
 
   ctx.fillStyle = '#F2F0EC';
   ctx.font = '700 46px Inter, sans-serif';
@@ -1291,23 +1360,26 @@ function myScoreForSim(simuladoId){
   const sub = studentSubmission(sim.id, student.id);
   if(!sub || !sim.answerKey) return null;
   const sc = simuladoScore(sim, sub.answers);
-  return { sim, student, sc };
+  const r = simResult(sim, student.id);
+  return { sim, student, sc, r };
 }
 
 function shareWhatsApp(simuladoId){
   const data = myScoreForSim(simuladoId);
   if(!data) return;
-  const { sim, sc } = data;
-  const text = `Acabei de fazer o ${sim.label} da Tribo Chivunk: ${sc.correct}/${sc.total} questões certas (${sc.percent.toFixed(1)}%)!`;
+  const { sim, sc, r } = data;
+  const text = (simHasEssay(sim) && r.final !== null)
+    ? `Fiz o ${sim.label} da Tribo Chivunk: nota final ${fmtNum(r.final)} (objetiva ${sc.correct}/${sc.total} e redação ${fmtNum(r.essay)}).`
+    : `Acabei de fazer o ${sim.label} da Tribo Chivunk: ${sc.correct}/${sc.total} questões certas (${fmtNum(sc.percent)}%)!`;
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
 }
 
 async function shareInstagram(simuladoId){
   const data = myScoreForSim(simuladoId);
   if(!data) return;
-  const { sim, student, sc } = data;
+  const { sim, student, sc, r } = data;
   showToast('Gerando sua imagem...', 'warn');
-  const blob = await generateResultCanvas(sim, student, sc);
+  const blob = await generateResultCanvas(sim, student, sc, r);
   const fileName = 'resultado-' + sim.label.replace(/\s+/g,'-') + '.png';
   if(navigator.canShare && typeof File !== 'undefined'){
     const file = new File([blob], fileName, { type: 'image/png' });
@@ -1356,10 +1428,8 @@ function renderEvolution(track){
     .sort((a,b)=> new Date(a.createdAt||0) - new Date(b.createdAt||0));
   const points = [];
   sims.forEach(sim => {
-    const sub = studentSubmission(sim.id, selectedSimStudentId);
-    if(!sub) return;
-    const sc = simuladoScore(sim, sub.answers);
-    if(sc) points.push({ label: sim.label, percent: sc.percent });
+    const r = simResult(sim, selectedSimStudentId);
+    if(r.value !== null) points.push({ label: sim.label, percent: r.value });
   });
   if(points.length < 2){ el.innerHTML = ''; return; }
   el.innerHTML = `<div class="evolution-card"><h3>Sua evolução</h3>${evolutionSVG(points)}</div>`;
@@ -1379,8 +1449,18 @@ function simCardHTML(sim){
   let shareRow = '';
   let subjectRow = '';
   if(mySub && sim.answerKey){
-    const sc = simuladoScore(sim, mySub.answers);
-    myLine = `<div class="card-meta">Sua nota: ${sc.correct}/${sc.total} (${sc.percent.toFixed(1)}%)</div>`;
+    const r = simResult(sim, selectedSimStudentId);
+    const sc = r.sc;
+    if(!simHasEssay(sim)){
+      myLine = `<div class="score-lines"><span class="total">Sua nota: ${fmtNum(sc.percent)}</span><span class="card-meta">${sc.correct} de ${sc.total} questões certas</span></div>`;
+    } else if(r.final !== null){
+      myLine = `<div class="score-lines"><span class="total">Nota final: ${fmtNum(r.final)}</span>
+        <span class="card-meta">Objetiva: ${sc.correct}/${sc.total} (${fmtNum(sc.percent)}%), vale 75%</span>
+        <span class="card-meta">Redação: ${fmtNum(r.essay)} de 10, vale 25%</span></div>`;
+    } else {
+      myLine = `<div class="score-lines"><span class="card-meta">Objetiva: ${sc.correct}/${sc.total} (${fmtNum(sc.percent)}%)</span>
+        <span class="pend">Redação em correção. A nota final sai quando ela for lançada.</span></div>`;
+    }
     subjectRow = subjectBreakdownHTML(sim, mySub.answers);
     shareRow = `<div class="share-row">
       <button class="btn small wa" data-action="share-wa" data-id="${sim.id}">Compartilhar no WhatsApp</button>
@@ -1465,10 +1545,16 @@ function openSimRankingModal(simuladoId){
   if(!sim) return;
   document.getElementById('modal-title').textContent = sim.label + ' · Ranking (' + simTrack(sim) + ')';
   const ranked = simuladoRanking(sim);
-  document.getElementById('modal-body').innerHTML = '<div class="leaderboard">' + rankingRowsHTML(ranked.map(r => ({
+  const anyPending = ranked.some(r => r.result.pendingEssay);
+  const note = !simHasEssay(sim) ? '<p class="hint">Nota da prova objetiva, de 0 a 100.</p>'
+    : (anyPending ? '<p class="hint">Nota final de 0 a 100: 75% objetiva e 25% redação. Quem está com a redação pendente aparece pela objetiva até a nota sair.</p>'
+                  : '<p class="hint">Nota final de 0 a 100: 75% objetiva e 25% redação.</p>');
+  document.getElementById('modal-body').innerHTML = note + '<div class="leaderboard">' + rankingRowsHTML(ranked.map(r => ({
     name: r.studentName,
-    sub: r.cangaLabel,
-    value: `${r.correct}/${r.total} (${r.percent.toFixed(1)}%)`
+    sub: !simHasEssay(sim) ? `${r.cangaLabel}, ${r.correct}/${r.total} questões`
+      : (r.result.essay !== null ? `Objetiva ${r.correct}/${r.total}, redação ${fmtNum(r.result.essay)}` : `Objetiva ${r.correct}/${r.total}`),
+    value: fmtNum(r.result.value),
+    badge: r.result.pendingEssay ? 'redação pendente' : ''
   }))) + '</div>';
   document.getElementById('modal').classList.add('open');
   document.getElementById('modal').dataset.mode = 'sim-ranking';
@@ -1513,6 +1599,122 @@ function openGabaritoModal(simuladoId){
       setTimeout(()=>{ document.getElementById('modal').classList.remove('open'); }, 900);
     } else {
       fb.innerHTML = '<div class="warn-box">Não deu pra salvar agora. Tente novamente em alguns segundos.</div>';
+    }
+  });
+}
+
+function openEssayModal(simuladoId){
+  const sim = (DATA.simulados||[]).find(s=>s.id===simuladoId);
+  if(!sim) return;
+  document.getElementById('modal-title').textContent = 'Notas de redação · ' + sim.label;
+
+  /* alunos: quem respondeu a objetiva e quem já tem nota lançada */
+  const rows = [];
+  const seen = new Set();
+  function addRow(id, name, cangaLabel){
+    if(!id || seen.has(id)) return;
+    seen.add(id);
+    rows.push({ id, name, cangaLabel });
+  }
+  submissionsFor(sim.id).forEach(s => addRow(s.studentId, s.studentName, s.cangaLabel));
+  (DATA.simuladoEssays||[]).filter(e=>e.simuladoId===sim.id).forEach(e => addRow(e.studentId, e.studentName, e.cangaLabel));
+  rows.sort((a,b) => a.name.localeCompare(b.name, 'pt-BR'));
+
+  function rowHTML(r){
+    const res = simResult(sim, r.id);
+    const e = essayFor(sim.id, r.id);
+    const obj = res.sc ? `objetiva ${fmtNum(res.sc.percent)}%` : (sim.answerKey ? 'não respondeu a objetiva' : 'objetiva sem gabarito');
+    return `<div class="essay-row" data-student="${r.id}">
+      <div><div class="nm">${r.name}</div><div class="meta">${r.cangaLabel || ''}, ${obj}</div></div>
+      <input type="text" inputmode="decimal" placeholder="0 a 10" value="${e ? String(e.score).replace('.', ',') : ''}" aria-label="Nota da redação de ${r.name}">
+      <div class="final"><small>sem nota</small></div>
+    </div>`;
+  }
+
+  document.getElementById('modal-body').innerHTML = `
+    <p class="hint">Nota de 0 a 10. A nota final é 75% da objetiva e 25% da redação. Deixe em branco quem ainda não foi corrigido.</p>
+    ${sim.answerKey ? '' : '<div class="warn-box">O gabarito ainda não foi lançado. Você pode lançar as redações agora, e a nota final aparece quando o gabarito entrar.</div>'}
+    <div class="essay-list" id="essay-list">${rows.length ? rows.map(rowHTML).join('') : '<div class="empty-state">Ninguém respondeu este simulado ainda.</div>'}</div>
+    <div class="field">
+      <label for="essay-add">Lançar para quem não respondeu a objetiva</label>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="essay-add" list="student-list" placeholder="Nome do aluno" autocomplete="off">
+        <button type="button" class="btn" id="essay-add-btn">Adicionar</button>
+      </div>
+    </div>
+    <button class="btn primary" id="essay-save">Salvar notas</button>
+    <div id="essay-feedback" style="margin-top:12px;"></div>
+  `;
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('modal').dataset.mode = 'essays';
+  populateStudentDatalist();
+
+  const list = document.getElementById('essay-list');
+  function refreshFinal(rowEl){
+    const input = rowEl.querySelector('input');
+    const out = rowEl.querySelector('.final');
+    const v = parseEssay(input.value);
+    const res = simResult(sim, rowEl.dataset.student);
+    input.style.borderColor = Number.isNaN(v) ? 'var(--red)' : '';
+    if(v === null || Number.isNaN(v) || !res.sc){ out.innerHTML = '<small>sem nota</small>'; return; }
+    const fin = (1 - ESSAY_WEIGHT) * res.sc.percent + ESSAY_WEIGHT * v * 10;
+    out.innerHTML = `${fmtNum(fin)}<small>final</small>`;
+  }
+  list.querySelectorAll('.essay-row').forEach(refreshFinal);
+  list.addEventListener('input', (e) => { const row = e.target.closest('.essay-row'); if(row) refreshFinal(row); });
+
+  document.getElementById('essay-add-btn').addEventListener('click', () => {
+    const input = document.getElementById('essay-add');
+    const st = findStudentBySearchValue(input.value);
+    if(!st){ showToast('Escolha um aluno da lista.', 'warn'); return; }
+    if(seen.has(st.id)){
+      const existing = list.querySelector(`.essay-row[data-student="${st.id}"] input`);
+      if(existing) existing.focus();
+      input.value = '';
+      return;
+    }
+    if(!rows.length) list.innerHTML = '';
+    const r = { id: st.id, name: st.name, cangaLabel: st.cangaLabel };
+    rows.push(r); seen.add(st.id);
+    list.insertAdjacentHTML('beforeend', rowHTML(r));
+    const rowEl = list.lastElementChild;
+    refreshFinal(rowEl);
+    rowEl.querySelector('input').focus();
+    input.value = '';
+  });
+
+  document.getElementById('essay-save').addEventListener('click', async () => {
+    const fb = document.getElementById('essay-feedback');
+    const entries = [];
+    let invalid = 0;
+    list.querySelectorAll('.essay-row').forEach(rowEl => {
+      const v = parseEssay(rowEl.querySelector('input').value);
+      if(Number.isNaN(v)){ invalid++; return; }
+      const meta = rows.find(r => r.id === rowEl.dataset.student);
+      entries.push({ studentId: rowEl.dataset.student, studentName: meta.name, cangaLabel: meta.cangaLabel, score: v });
+    });
+    if(invalid){ fb.innerHTML = `<div class="warn-box">${invalid} nota(s) fora do padrão. Use um número de 0 a 10, como 7,5.</div>`; return; }
+    const btn = document.getElementById('essay-save');
+    btn.disabled = true;
+    fb.innerHTML = '<div class="warn-box">Salvando...</div>';
+    let launched = 0;
+    const saved = await mutateAndPersist(async (working) => {
+      if(!Array.isArray(working.simuladoEssays)) working.simuladoEssays = [];
+      entries.forEach(en => {
+        working.simuladoEssays = working.simuladoEssays.filter(e => !(e.simuladoId === sim.id && e.studentId === en.studentId));
+        if(en.score !== null){
+          working.simuladoEssays.push({ simuladoId: sim.id, studentId: en.studentId, studentName: en.studentName, cangaLabel: en.cangaLabel, score: en.score, updatedAt: new Date().toISOString() });
+          launched++;
+        }
+      });
+    });
+    btn.disabled = false;
+    if(saved){
+      fb.innerHTML = `<div class="ok-box">Notas salvas. ${launched} redação(ões) lançada(s) neste simulado.</div>`;
+      renderGestaoSimulados();
+      renderSimulados();
+    } else {
+      fb.innerHTML = '<div class="warn-box">Não deu pra salvar agora. Tente de novo em alguns segundos.</div>';
     }
   });
 }
@@ -1603,13 +1805,15 @@ function gestaoSimCardHTML(sim){
       <span class="canga-label">${sim.label}</span>
       ${simuladoStatusBadge(sim)}
     </div>
-    <div class="card-meta">${sim.numQuestions} questões · ${subsCount} resposta(s) recebida(s)${sim.closesAt ? ' · prazo: ' + new Date(sim.closesAt+'T00:00:00').toLocaleDateString('pt-BR') : ''}</div>
+    <div class="card-meta">${sim.numQuestions} questões, ${subsCount} resposta(s) recebida(s)${sim.closesAt ? ', prazo ' + new Date(sim.closesAt+'T00:00:00').toLocaleDateString('pt-BR') : ''}</div>
+    <div class="card-meta">${simHasEssay(sim) ? `Com redação: ${(DATA.simuladoEssays||[]).filter(e=>e.simuladoId===sim.id).length} nota(s) lançada(s)` : 'Sem redação'}</div>
     ${countdownChipHTML(sim)}
     <div class="card-actions">
       <button class="btn small" data-action="toggle" data-id="${sim.id}">${sim.isOpen ? 'Fechar lançamento' : 'Abrir lançamento'}</button>
       <button class="btn small" data-action="gabarito" data-id="${sim.id}">${sim.answerKey ? 'Editar gabarito' : 'Lançar gabarito'}</button>
       <button class="btn small" data-action="prazo" data-id="${sim.id}">Prazo</button>
       <button class="btn small" data-action="subjects" data-id="${sim.id}">Matérias</button>
+      ${simHasEssay(sim) ? `<button class="btn small primary" data-action="essays" data-id="${sim.id}">Notas de redação</button>` : ''}
       <button class="btn small" data-action="sim-ranking" data-id="${sim.id}">Ranking</button>
       <button class="btn small danger" data-action="sim-delete" data-id="${sim.id}">Excluir</button>
     </div>
@@ -2051,7 +2255,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const who = document.getElementById("sim-who");
     if(student){
       selectedSimStudentId = student.id;
-      who.style.display = "flex";
+      who.style.display = "block";
       who.innerHTML = `Você: <b>${student.name}</b> · ${student.cangaLabel}`;
       rememberStudentName(STUDENT_NAME_KEY, simSearchInput.value);
     } else {
@@ -2105,12 +2309,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(btn.dataset.action === "prazo") openPrazoModal(id);
     if(btn.dataset.action === "subjects") openSubjectsModal(id);
     if(btn.dataset.action === "sim-ranking") openSimRankingModal(id);
+    if(btn.dataset.action === "essays") openEssayModal(id);
     if(btn.dataset.action === "sim-delete"){
       const ok = await showConfirm("Excluir simulado?", `Excluir ${sim.label}? Isso apaga todas as respostas e o gabarito.`);
       if(ok){
         btn.disabled = true;
         const saved = await mutateAndPersist(async (working) => {
           working.simuladoAnswers = working.simuladoAnswers.filter(a=>a.simuladoId!==id);
+          working.simuladoEssays = (working.simuladoEssays||[]).filter(e=>e.simuladoId!==id);
           working.simulados = working.simulados.filter(s=>s.id!==id);
         });
         btn.disabled = false;
@@ -2123,6 +2329,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   wireSubjectContainer(document.getElementById("sim-new-subjects"));
   document.getElementById("sim-new-subject-add").addEventListener("click", () => {
     document.getElementById("sim-new-subjects").insertAdjacentHTML("beforeend", subjectRowHTML());
+  });
+
+  document.getElementById("sim-new-essay-yes").addEventListener("click", () => {
+    simNewEssay = true;
+    document.getElementById("sim-new-essay-yes").classList.add("selected");
+    document.getElementById("sim-new-essay-no").classList.remove("selected");
+  });
+  document.getElementById("sim-new-essay-no").addEventListener("click", () => {
+    simNewEssay = false;
+    document.getElementById("sim-new-essay-no").classList.add("selected");
+    document.getElementById("sim-new-essay-yes").classList.remove("selected");
   });
 
   document.getElementById("sim-new-submit").addEventListener("click", async () => {
@@ -2149,6 +2366,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         isOpen: true,
         closesAt: closesAt,
         subjects: subjects,
+        hasEssay: simNewEssay,
         createdAt: new Date().toISOString()
       });
     });
