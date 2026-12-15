@@ -868,7 +868,10 @@ function statusLabel(s){
   return {ok:"Ativa", warn:"Atenção", bad:"Sumida", gray:"Nunca fez check-in", problema:"Incompleta"}[s];
 }
 function totalHoursForStudent(id){
-  return DATA.checkins.filter(ci=>ci.studentId===id).reduce((sum,ci)=> sum + (ci.hoursDone||0), 0);
+  const weeks = new Set(DATA.checkins.filter(ci=>ci.studentId===id).map(ci=>ci.week));
+  let sum = 0;
+  weeks.forEach(w => { const ci = weekCheckin(id, w); sum += ci ? (ci.hoursDone||0) : 0; });
+  return sum;
 }
 
 
