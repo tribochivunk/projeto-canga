@@ -1,0 +1,10 @@
+.git
+.assetsignore
+wrangler.jsonc
+worker.js
+node_modules
+package.json
+package-lock.json
+.wrangler
+testes
+*.md
