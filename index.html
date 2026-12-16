@@ -328,6 +328,11 @@
   .score-lines{display:flex;flex-direction:column;gap:2px;font-size:14px;}
   .score-lines .total{font-family:var(--display);font-weight:700;font-size:18px;}
   .score-lines .pend{color:var(--warn);font-weight:600;}
+  .edital-locked .subject-row-edit input{background:var(--panel-raised);border-color:transparent;}
+  .edital-locked .subj-remove{display:none;}
+  .subj-head{margin-bottom:2px;font-size:12.5px;color:var(--gray);font-weight:600;}
+  .subj-head span{padding:0 4px;}
+  #sim-new-numq[readonly]{background:var(--panel-raised);border-color:transparent;}
 </style>
 </head>
 <body>
@@ -507,13 +512,18 @@
       </div>
       <div class="field-row">
         <div class="field"><label>Nome</label><input type="text" id="sim-new-name" placeholder="Ex: CFP - Simulado 01"></div>
-        <div class="field"><label>Nº de questões</label><input type="number" id="sim-new-numq" min="1" value="50"></div>
+        <div class="field"><label>Nº de questões</label><input type="number" id="sim-new-numq" min="1" value="50" readonly></div>
         <div class="field"><label>Prazo (opcional)</label><input type="date" id="sim-new-closes"></div>
       </div>
       <div class="field">
-        <label>Matérias (opcional): defina a faixa de questões de cada uma pra gerar o diagnóstico por matéria</label>
-        <div id="sim-new-subjects"></div>
-        <button type="button" class="btn small" id="sim-new-subject-add">+ Matéria</button>
+        <label>Matérias e questões (último edital do CBMSC)</label>
+        <p class="hint" id="sim-new-subjects-hint" style="margin:0 0 6px;"></p>
+        <div class="subject-row-edit subj-head"><span class="subj-name">Matéria</span><span class="subj-start">Da questão</span><span class="subj-end">Até a questão</span></div>
+        <div id="sim-new-subjects" class="edital-locked"></div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button type="button" class="btn small" id="sim-new-subject-unlock">Ajustar só neste simulado</button>
+          <button type="button" class="btn small" id="sim-new-subject-add" style="display:none;">+ Matéria</button>
+        </div>
       </div>
       <button class="btn primary" id="sim-new-submit">Criar simulado</button>
       <div id="sim-new-feedback"></div>
@@ -1132,6 +1142,17 @@ function subjectBreakdownHTML(sim, answers){
   }).join('');
   return rows ? `<div class="subject-breakdown">${rows}</div>` : '';
 }
+/* ===== Matérias do último edital (CFP 001/2026 e CFO 002/2026, DOE/SC 27/01/2026) ===== */
+const EDITAL_SUBJECTS = {
+  CFP: [["Língua Portuguesa",8],["Matemática",4],["Química",4],["História",4],["Geografia",4],["Física",4],["Informática",2],["Legislação Institucional",8],["Noções Básicas de Primeiros Socorros",4],["Segurança e Proteção Contra Incêndios",8]],
+  CFO: [["Língua Portuguesa",5],["Física",5],["Matemática",5],["Química",5],["Direito Administrativo",5],["Direito Constitucional",5],["Administração Pública",4],["Raciocínio Analítico",4],["Raciocínio Lógico",4],["Informática",4],["Inglês",4]]
+};
+function editalSubjects(track){
+  let start = 1;
+  return (EDITAL_SUBJECTS[track] || []).map(([name, n]) => { const s = {name, start, end: start + n - 1}; start += n; return s; });
+}
+function editalTotal(track){ return (EDITAL_SUBJECTS[track] || []).reduce((a, x) => a + x[1], 0); }
+
 function subjectRowHTML(name, start, end){
   return `<div class="subject-row-edit">
     <input type="text" class="subj-name" placeholder="Nome da matéria" value="${name||''}">
@@ -1764,6 +1785,7 @@ function openSubjectsModal(simuladoId){
     <p class="hint">Defina a faixa de questões de cada matéria (ex: Legislação de 1 a 15). Isso ativa o diagnóstico por matéria pro aluno.</p>
     <div id="subjects-edit-rows">${rowsHtml}</div>
     <button type="button" class="btn small" id="subjects-add-row" style="margin-top:4px;">+ Matéria</button>
+    <button type="button" class="btn small" id="subjects-edital" style="margin-top:4px;">Usar matérias do edital ${simTrack(sim)}</button>
     <br><button class="btn primary" id="subjects-save" style="margin-top:14px;">Salvar matérias</button>
     <div id="subjects-feedback"></div>
   `;
@@ -1773,6 +1795,9 @@ function openSubjectsModal(simuladoId){
   wireSubjectContainer(rowsContainer);
   document.getElementById('subjects-add-row').addEventListener('click', () => {
     rowsContainer.insertAdjacentHTML('beforeend', subjectRowHTML());
+  });
+  document.getElementById('subjects-edital').addEventListener('click', () => {
+    rowsContainer.innerHTML = editalSubjects(simTrack(sim)).map(x => subjectRowHTML(x.name, x.start, x.end)).join('');
   });
   document.getElementById('subjects-save').addEventListener('click', async () => {
     const subjects = readSubjectRows(rowsContainer);
@@ -2275,17 +2300,42 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   // Simulados: aba de gestão
+  function fillEditalSubjects(){
+    const box = document.getElementById("sim-new-subjects");
+    box.innerHTML = editalSubjects(simNewTrack).map(x => subjectRowHTML(x.name, x.start, x.end)).join("");
+    box.classList.add("edital-locked");
+    box.querySelectorAll("input").forEach(i => { i.readOnly = true; });
+    const numq = document.getElementById("sim-new-numq");
+    numq.value = String(editalTotal(simNewTrack));
+    numq.readOnly = true;
+    document.getElementById("sim-new-subject-add").style.display = "none";
+    document.getElementById("sim-new-subject-unlock").style.display = "";
+    document.getElementById("sim-new-subjects-hint").textContent =
+      `${simNewTrack}: ${editalTotal(simNewTrack)} questões, na ordem do edital. Monte o caderno do simulado nessa ordem para o diagnóstico por matéria sair certo.`;
+  }
+  fillEditalSubjects();
+  document.getElementById("sim-new-subject-unlock").addEventListener("click", () => {
+    const box = document.getElementById("sim-new-subjects");
+    box.classList.remove("edital-locked");
+    box.querySelectorAll("input").forEach(i => { i.readOnly = false; });
+    document.getElementById("sim-new-numq").readOnly = false;
+    document.getElementById("sim-new-subject-add").style.display = "";
+    document.getElementById("sim-new-subject-unlock").style.display = "none";
+    document.getElementById("sim-new-subjects-hint").textContent = "Ajuste livre só para este simulado. Ao trocar a prova ou criar o simulado, volta ao padrão do edital.";
+  });
   document.getElementById("sim-new-track-cfp").addEventListener("click", () => {
     simNewTrack = "CFP";
     document.getElementById("sim-new-track-cfp").classList.add("selected");
     document.getElementById("sim-new-track-cfo").classList.remove("selected");
     document.getElementById("sim-new-name").placeholder = simNewTrack + " - Simulado " + String(nextSimuladoNumber(simNewTrack)).padStart(2,"0");
+    fillEditalSubjects();
   });
   document.getElementById("sim-new-track-cfo").addEventListener("click", () => {
     simNewTrack = "CFO";
     document.getElementById("sim-new-track-cfo").classList.add("selected");
     document.getElementById("sim-new-track-cfp").classList.remove("selected");
     document.getElementById("sim-new-name").placeholder = simNewTrack + " - Simulado " + String(nextSimuladoNumber(simNewTrack)).padStart(2,"0");
+    fillEditalSubjects();
   });
 
   document.getElementById("gestao-sim-lists-wrap").addEventListener("click", async (e) => {
@@ -2348,6 +2398,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     const closesAt = document.getElementById("sim-new-closes").value || null;
     const subjects = readSubjectRows(document.getElementById("sim-new-subjects"));
     const fb = document.getElementById("sim-new-feedback");
+    if(subjects.some(x => x.end > numq)){
+      fb.innerHTML = `<div class="warn-box">Alguma matéria passa da questão ${numq}. Confira as faixas.</div>`;
+      return;
+    }
     const btn = document.getElementById("sim-new-submit");
     btn.disabled = true;
     const track = simNewTrack;
@@ -2374,9 +2428,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(saved){
       fb.innerHTML = `<div class="ok-box">${createdLabel} criado.</div>`;
       document.getElementById("sim-new-name").value = "";
-      document.getElementById("sim-new-numq").value = "50";
       document.getElementById("sim-new-closes").value = "";
-      document.getElementById("sim-new-subjects").innerHTML = "";
+      fillEditalSubjects();
       document.getElementById("sim-new-name").placeholder = track + " - Simulado " + String(nextSimuladoNumber(track)).padStart(2,"0");
       renderGestaoSimulados();
     } else {
