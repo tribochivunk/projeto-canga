@@ -446,6 +446,11 @@
         <h2 class="section-title"><span class="bar"></span>CFO · Simulados</h2>
         <div class="grid" id="sim-list-cfo"></div>
       </div>
+      <div class="track-col" id="sim-col-outro" style="display:none;">
+        <h2 class="section-title"><span class="bar"></span>Outros simulados</h2>
+        <p class="hint" style="margin:-4px 0 12px;">Cada um tem o próprio ranking.</p>
+        <div class="grid" id="sim-list-outro"></div>
+      </div>
     </div>
   </section>
 
@@ -501,7 +506,12 @@
         <div class="toggle-row">
           <div class="toggle-opt selected" data-val="CFP" id="sim-new-track-cfp">CFP</div>
           <div class="toggle-opt" data-val="CFO" id="sim-new-track-cfo">CFO</div>
+          <div class="toggle-opt" data-val="OUTRO" id="sim-new-track-outro">Livre</div>
         </div>
+      </div>
+      <div class="field" id="sim-new-exam-field" style="display:none;">
+        <label for="sim-new-exam">Concurso</label>
+        <input type="text" id="sim-new-exam" placeholder="Ex: CFP CBMPR, CFO CBMAL, Simulado de Português" autocomplete="off">
       </div>
       <div class="field">
         <label>Tem redação?</label>
@@ -516,7 +526,7 @@
         <div class="field"><label>Prazo (opcional)</label><input type="date" id="sim-new-closes"></div>
       </div>
       <div class="field">
-        <label>Matérias e questões (último edital do CBMSC)</label>
+        <label id="sim-new-subjects-label">Matérias e questões (último edital do CBMSC)</label>
         <p class="hint" id="sim-new-subjects-hint" style="margin:0 0 6px;"></p>
         <div class="subject-row-edit subj-head"><span class="subj-name">Matéria</span><span class="subj-start">Da questão</span><span class="subj-end">Até a questão</span></div>
         <div id="sim-new-subjects" class="edital-locked"></div>
@@ -536,6 +546,10 @@
       <div class="track-col">
         <h2 class="section-title"><span class="bar"></span>CFO</h2>
         <div class="grid" id="gestao-sim-grid-cfo"></div>
+      </div>
+      <div class="track-col" id="gestao-sim-col-outro" style="display:none;">
+        <h2 class="section-title"><span class="bar"></span>Outros simulados</h2>
+        <div class="grid" id="gestao-sim-grid-outro"></div>
       </div>
     </div>
   </section>
@@ -1056,11 +1070,17 @@ function renderMyCangaResult(student){
 
 
 const SIM_TRACKS = ['CFP','CFO'];
-function simTrack(sim){ return sim.track === 'CFO' ? 'CFO' : 'CFP'; }
+function simTrack(sim){ return sim.track === 'CFO' ? 'CFO' : (sim.track === 'OUTRO' ? 'OUTRO' : 'CFP'); }
+const LIST_TRACKS = ['CFP','CFO','OUTRO'];
+function simExam(sim){ return simTrack(sim) === 'OUTRO' ? (sim.exam || 'Livre') : simTrack(sim) + ' CBMSC'; }
+function sameSeries(a, track, exam){
+  if(simTrack(a) !== track) return false;
+  return track !== 'OUTRO' || (a.exam || '').trim().toLowerCase() === (exam || '').trim().toLowerCase();
+}
 
-function nextSimuladoNumber(track){
+function nextSimuladoNumber(track, exam){
   let max = 0;
-  (DATA.simulados||[]).filter(s => simTrack(s) === track).forEach(s => { const m = s.label.match(/(\d+)/); if(m) max = Math.max(max, parseInt(m[1],10)); });
+  (DATA.simulados||[]).filter(s => sameSeries(s, track, exam)).forEach(s => { const m = s.label.match(/(\d+)/); if(m) max = Math.max(max, parseInt(m[1],10)); });
   return max + 1;
 }
 
@@ -1335,11 +1355,13 @@ async function generateResultCanvas(sim, student, sc, r){
   ctx.font = '500 30px Inter, sans-serif';
   ctx.fillText('Mentoria Chivunk · CBMSC', 540, 234);
 
-  ctx.fillStyle = '#1c1c1c';
-  roundRect(ctx, 420, 300, 240, 62, 31); ctx.fill();
-  ctx.fillStyle = '#E8231A';
   ctx.font = '400 34px Anton, sans-serif';
-  ctx.fillText(simTrack(sim), 540, 342);
+  const pillText = (simTrack(sim) === 'OUTRO' ? simExam(sim) : simTrack(sim)).toUpperCase().slice(0, 28);
+  const pillW = Math.max(240, ctx.measureText(pillText).width + 80);
+  ctx.fillStyle = '#1c1c1c';
+  roundRect(ctx, 540 - pillW/2, 300, pillW, 62, 31); ctx.fill();
+  ctx.fillStyle = '#E8231A';
+  ctx.fillText(pillText, 540, 342);
 
   ctx.fillStyle = '#F2F0EC';
   ctx.font = '400 46px Anton, sans-serif';
@@ -1496,7 +1518,7 @@ function simCardHTML(sim){
       <span class="canga-label">${sim.label}</span>
       ${simuladoStatusBadge(sim)}
     </div>
-    <div class="card-meta">${sim.numQuestions} questões</div>
+    <div class="card-meta">${simTrack(sim) === 'OUTRO' ? simExam(sim) + ', ' : ''}${sim.numQuestions} questões</div>
     ${countdownChipHTML(sim)}
     ${myLine}
     ${subjectRow}
@@ -1507,10 +1529,15 @@ function simCardHTML(sim){
 
 function renderSimulados(){
   renderSimOverallLeaderboard();
-  SIM_TRACKS.forEach(track => {
+  LIST_TRACKS.forEach(track => {
     const list = document.getElementById('sim-list-' + track.toLowerCase());
     if(!list) return;
     const sims = (DATA.simulados||[]).filter(s => simTrack(s) === track).sort((a,b)=> b.label.localeCompare(a.label, undefined, {numeric:true}));
+    if(track === 'OUTRO'){
+      document.getElementById('sim-col-outro').style.display = sims.length ? '' : 'none';
+      list.innerHTML = sims.map(simCardHTML).join('');
+      return;
+    }
     list.innerHTML = sims.length ? sims.map(simCardHTML).join('') : `<div class="empty-state">Nenhum simulado de ${track} por aqui ainda.</div>`;
     renderEvolution(track);
   });
@@ -1564,7 +1591,7 @@ function openAnswerModal(simuladoId){
 function openSimRankingModal(simuladoId){
   const sim = (DATA.simulados||[]).find(s=>s.id===simuladoId);
   if(!sim) return;
-  document.getElementById('modal-title').textContent = sim.label + ' · Ranking (' + simTrack(sim) + ')';
+  document.getElementById('modal-title').textContent = sim.label + ' · Ranking (' + simExam(sim) + ')';
   const ranked = simuladoRanking(sim);
   const anyPending = ranked.some(r => r.result.pendingEssay);
   const note = !simHasEssay(sim) ? '<p class="hint">Nota da prova objetiva, de 0 a 100.</p>'
@@ -1785,7 +1812,7 @@ function openSubjectsModal(simuladoId){
     <p class="hint">Defina a faixa de questões de cada matéria (ex: Legislação de 1 a 15). Isso ativa o diagnóstico por matéria pro aluno.</p>
     <div id="subjects-edit-rows">${rowsHtml}</div>
     <button type="button" class="btn small" id="subjects-add-row" style="margin-top:4px;">+ Matéria</button>
-    <button type="button" class="btn small" id="subjects-edital" style="margin-top:4px;">Usar matérias do edital ${simTrack(sim)}</button>
+    ${simTrack(sim) === 'OUTRO' ? '' : `<button type="button" class="btn small" id="subjects-edital" style="margin-top:4px;">Usar matérias do edital ${simTrack(sim)}</button>`}
     <br><button class="btn primary" id="subjects-save" style="margin-top:14px;">Salvar matérias</button>
     <div id="subjects-feedback"></div>
   `;
@@ -1796,7 +1823,7 @@ function openSubjectsModal(simuladoId){
   document.getElementById('subjects-add-row').addEventListener('click', () => {
     rowsContainer.insertAdjacentHTML('beforeend', subjectRowHTML());
   });
-  document.getElementById('subjects-edital').addEventListener('click', () => {
+  if(document.getElementById('subjects-edital')) document.getElementById('subjects-edital').addEventListener('click', () => {
     rowsContainer.innerHTML = editalSubjects(simTrack(sim)).map(x => subjectRowHTML(x.name, x.start, x.end)).join('');
   });
   document.getElementById('subjects-save').addEventListener('click', async () => {
@@ -1830,7 +1857,7 @@ function gestaoSimCardHTML(sim){
       <span class="canga-label">${sim.label}</span>
       ${simuladoStatusBadge(sim)}
     </div>
-    <div class="card-meta">${sim.numQuestions} questões, ${subsCount} resposta(s) recebida(s)${sim.closesAt ? ', prazo ' + new Date(sim.closesAt+'T00:00:00').toLocaleDateString('pt-BR') : ''}</div>
+    <div class="card-meta">${simTrack(sim) === 'OUTRO' ? simExam(sim) + ', ' : ''}${sim.numQuestions} questões, ${subsCount} resposta(s) recebida(s)${sim.closesAt ? ', prazo ' + new Date(sim.closesAt+'T00:00:00').toLocaleDateString('pt-BR') : ''}</div>
     <div class="card-meta">${simHasEssay(sim) ? `Com redação: ${(DATA.simuladoEssays||[]).filter(e=>e.simuladoId===sim.id).length} nota(s) lançada(s)` : 'Sem redação'}</div>
     ${countdownChipHTML(sim)}
     <div class="card-actions">
@@ -1846,7 +1873,10 @@ function gestaoSimCardHTML(sim){
 }
 
 function renderGestaoSimulados(){
-  SIM_TRACKS.forEach(track => {
+  const outros = (DATA.simulados||[]).some(s => simTrack(s) === 'OUTRO');
+  const col = document.getElementById('gestao-sim-col-outro');
+  if(col) col.style.display = outros ? '' : 'none';
+  LIST_TRACKS.forEach(track => {
     const grid = document.getElementById('gestao-sim-grid-' + track.toLowerCase());
     if(!grid) return;
     const sims = (DATA.simulados||[]).filter(s => simTrack(s) === track).sort((a,b)=> b.label.localeCompare(a.label, undefined, {numeric:true}));
@@ -2122,7 +2152,8 @@ function switchView(view){
   }
   if(view === "gestao"){
     document.getElementById("next-number").textContent = "CANGA " + String(nextCangaNumber()).padStart(2,"0");
-    document.getElementById("sim-new-name").placeholder = simNewTrack + " - Simulado " + String(nextSimuladoNumber(simNewTrack)).padStart(2,"0");
+    { const ex = document.getElementById("sim-new-exam").value.trim();
+      document.getElementById("sim-new-name").placeholder = (simNewTrack === "OUTRO" ? (ex || "Concurso") : simNewTrack) + " - Simulado " + String(nextSimuladoNumber(simNewTrack, ex)).padStart(2,"0"); }
     renderStats();
     renderTotalLeaderboard();
     renderGestaoGrid();
@@ -2302,6 +2333,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Simulados: aba de gestão
   function fillEditalSubjects(){
     const box = document.getElementById("sim-new-subjects");
+    const livre = simNewTrack === "OUTRO";
+    document.getElementById("sim-new-exam-field").style.display = livre ? "" : "none";
+    document.getElementById("sim-new-subjects-label").textContent = livre ? "Matérias e questões (opcional)" : "Matérias e questões (último edital do CBMSC)";
+    if(livre){
+      box.innerHTML = "";
+      box.classList.remove("edital-locked");
+      const numq = document.getElementById("sim-new-numq");
+      numq.readOnly = false;
+      document.getElementById("sim-new-subject-add").style.display = "";
+      document.getElementById("sim-new-subject-unlock").style.display = "none";
+      document.getElementById("sim-new-subjects-hint").textContent = "Cadastro livre: escolha o número de questões e, se quiser o desempenho por matéria, cadastre as faixas.";
+      return;
+    }
     box.innerHTML = editalSubjects(simNewTrack).map(x => subjectRowHTML(x.name, x.start, x.end)).join("");
     box.classList.add("edital-locked");
     box.querySelectorAll("input").forEach(i => { i.readOnly = true; });
@@ -2323,19 +2367,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("sim-new-subject-unlock").style.display = "none";
     document.getElementById("sim-new-subjects-hint").textContent = "Ajuste livre só para este simulado. Ao trocar a prova ou criar o simulado, volta ao padrão do edital.";
   });
-  document.getElementById("sim-new-track-cfp").addEventListener("click", () => {
-    simNewTrack = "CFP";
-    document.getElementById("sim-new-track-cfp").classList.add("selected");
-    document.getElementById("sim-new-track-cfo").classList.remove("selected");
-    document.getElementById("sim-new-name").placeholder = simNewTrack + " - Simulado " + String(nextSimuladoNumber(simNewTrack)).padStart(2,"0");
+  function newSimPlaceholder(){
+    const exam = document.getElementById("sim-new-exam").value.trim();
+    const prefix = simNewTrack === "OUTRO" ? (exam || "Concurso") : simNewTrack;
+    return prefix + " - Simulado " + String(nextSimuladoNumber(simNewTrack, exam)).padStart(2,"0");
+  }
+  function setNewTrack(track){
+    simNewTrack = track;
+    [["CFP","cfp"],["CFO","cfo"],["OUTRO","outro"]].forEach(([t,id]) =>
+      document.getElementById("sim-new-track-" + id).classList.toggle("selected", t === track));
+    document.getElementById("sim-new-name").placeholder = newSimPlaceholder();
     fillEditalSubjects();
-  });
-  document.getElementById("sim-new-track-cfo").addEventListener("click", () => {
-    simNewTrack = "CFO";
-    document.getElementById("sim-new-track-cfo").classList.add("selected");
-    document.getElementById("sim-new-track-cfp").classList.remove("selected");
-    document.getElementById("sim-new-name").placeholder = simNewTrack + " - Simulado " + String(nextSimuladoNumber(simNewTrack)).padStart(2,"0");
-    fillEditalSubjects();
+  }
+  document.getElementById("sim-new-track-cfp").addEventListener("click", () => setNewTrack("CFP"));
+  document.getElementById("sim-new-track-cfo").addEventListener("click", () => setNewTrack("CFO"));
+  document.getElementById("sim-new-track-outro").addEventListener("click", () => setNewTrack("OUTRO"));
+  document.getElementById("sim-new-exam").addEventListener("input", () => {
+    document.getElementById("sim-new-name").placeholder = newSimPlaceholder();
   });
 
   document.getElementById("gestao-sim-lists-wrap").addEventListener("click", async (e) => {
@@ -2398,6 +2446,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     const closesAt = document.getElementById("sim-new-closes").value || null;
     const subjects = readSubjectRows(document.getElementById("sim-new-subjects"));
     const fb = document.getElementById("sim-new-feedback");
+    const exam = document.getElementById("sim-new-exam").value.trim();
+    if(simNewTrack === "OUTRO" && !exam){
+      fb.innerHTML = `<div class="warn-box">No cadastro livre, diga qual é o concurso (ex: CFP CBMPR).</div>`;
+      return;
+    }
     if(subjects.some(x => x.end > numq)){
       fb.innerHTML = `<div class="warn-box">Alguma matéria passa da questão ${numq}. Confira as faixas.</div>`;
       return;
@@ -2408,13 +2461,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     let createdLabel = "";
     const saved = await mutateAndPersist(async (working) => {
       let max = 0;
-      working.simulados.filter(s => (s.track === "CFO" ? "CFO" : "CFP") === track).forEach(s => { const m = s.label.match(/(\d+)/); if(m) max = Math.max(max, parseInt(m[1],10)); });
+      working.simulados.filter(s => sameSeries(s, track, exam)).forEach(s => { const m = s.label.match(/(\d+)/); if(m) max = Math.max(max, parseInt(m[1],10)); });
       const num = max + 1;
-      createdLabel = name || (track + " - Simulado " + String(num).padStart(2,"0"));
+      createdLabel = name || ((track === "OUTRO" ? exam : track) + " - Simulado " + String(num).padStart(2,"0"));
       working.simulados.push({
         id: "sim" + Date.now() + Math.random().toString(36).slice(2,6),
         label: createdLabel,
         track: track,
+        exam: track === "OUTRO" ? exam : null,
         numQuestions: numq,
         answerKey: null,
         isOpen: true,
@@ -2430,7 +2484,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       document.getElementById("sim-new-name").value = "";
       document.getElementById("sim-new-closes").value = "";
       fillEditalSubjects();
-      document.getElementById("sim-new-name").placeholder = track + " - Simulado " + String(nextSimuladoNumber(track)).padStart(2,"0");
+      document.getElementById("sim-new-name").placeholder = newSimPlaceholder();
       renderGestaoSimulados();
     } else {
       fb.innerHTML = `<div class="warn-box">Não deu pra criar agora. Tente novamente em alguns segundos.</div>`;
