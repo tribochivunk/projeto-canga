@@ -1,6 +1,7 @@
 {
   "name": "projeto-canga",
   "main": "worker.js",
+  "keep_vars": true,
   "compatibility_date": "2025-09-01",
   "assets": {
     "directory": ".",
