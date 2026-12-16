@@ -333,6 +333,26 @@
   .subj-head{margin-bottom:2px;font-size:12.5px;color:var(--gray);font-weight:600;}
   .subj-head span{padding:0 4px;}
   #sim-new-numq[readonly]{background:var(--panel-raised);border-color:transparent;}
+  .gate{display:none;max-width:440px;margin:7vh auto 0;}
+  body.sem-sessao .gate{display:block;}
+  body.sem-sessao section.view, body.sem-sessao nav.tabs, body.sem-sessao #sair-btn{display:none!important;}
+  .gate .form-card{max-width:none;}
+  .gate h1{font-family:var(--display);font-weight:700;font-size:28px;letter-spacing:-.02em;margin:0 0 6px;}
+  .gate .code-input{letter-spacing:.5em;font-size:22px;text-align:center;font-weight:700;}
+  .gate .alt-link{background:none;border:0;color:var(--gray);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:14px;padding:6px 0;margin-top:14px;}
+  .sair-btn{background:transparent;border:1px solid rgba(255,255,255,.25);color:#D7DBDF;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;flex:none;}
+  .sair-btn:hover{border-color:#fff;color:#fff;}
+  body.papel-aluno #gestao-tab-btn, body.papel-gestao .tab-btn[data-view="checkin"]{display:none;}
+  body.papel-gestao #my-canga-find, body.papel-gestao #my-canga-result, body.papel-gestao .sim-name-field{display:none!important;}
+  body.papel-aluno #my-canga-find, body.papel-aluno .ci-name-field, body.papel-aluno .sim-name-field{display:none!important;}
+  .code-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);}
+  .code-row:first-child{border-top:0;}
+  .code-row .nm{font-weight:600;font-size:14.5px;line-height:1.3;}
+  .code-row .meta{font-size:12.5px;color:var(--gray);}
+  .code-row .cd{font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:.12em;}
+  .code-row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+  @media (max-width:560px){ .code-row{grid-template-columns:1fr auto;} .code-row .acts{grid-column:1 / -1;justify-content:flex-start;} }
+  @media (max-width:720px){ .sair-btn{padding:6px 10px;font-size:12px;} }
 </style>
 </head>
 <body>
@@ -345,11 +365,42 @@
       <button class="tab-btn" data-view="simulados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6M9 10h6M9 14h6M9 18h3"/></svg><span>Simulados</span></button>
       <button class="tab-btn" data-view="gestao" id="gestao-tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Gestão</span></button>
     </nav>
+    <button type="button" class="sair-btn" id="sair-btn">Sair</button>
     <a class="mentoria-link" href="https://app.mentoriachivunk.com.br/" target="_blank" rel="noopener">
       <span>Acessar a Mentoria</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/></svg>
     </a>
   </header>
+
+  <div class="gate" id="gate">
+    <div class="form-card" id="gate-aluno">
+      <h1>Entrar no Quadro de Cangas</h1>
+      <p class="hint">Use seu nome e o código de 4 números que você recebeu pelo WhatsApp.</p>
+      <div class="field">
+        <label for="gate-nome">Seu nome</label>
+        <input type="text" id="gate-nome" autocomplete="name" placeholder="Nome e sobrenome">
+      </div>
+      <div class="field">
+        <label for="gate-codigo">Código</label>
+        <input type="password" id="gate-codigo" class="code-input" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
+      </div>
+      <button class="btn primary" id="gate-entrar" style="width:100%;padding:13px;">Entrar</button>
+      <div id="gate-erro" style="margin-top:12px;"></div>
+      <p class="hint" style="margin:14px 0 0;">Não recebeu ou perdeu o código? Fale com a equipe da Mentoria.</p>
+      <button type="button" class="alt-link" id="gate-ir-gestao">Sou da equipe</button>
+    </div>
+    <div class="form-card" id="gate-gestao" style="display:none;">
+      <h1>Gestão</h1>
+      <p class="hint">Área da equipe da Mentoria.</p>
+      <div class="field">
+        <label for="gate-senha">Senha</label>
+        <input type="password" id="gate-senha" autocomplete="current-password">
+      </div>
+      <button class="btn primary" id="gate-entrar-gestao" style="width:100%;padding:13px;">Entrar</button>
+      <div id="gate-erro-gestao" style="margin-top:12px;"></div>
+      <button type="button" class="alt-link" id="gate-ir-aluno">Sou aluno</button>
+    </div>
+  </div>
 
   <section id="view-painel" class="view active">
     <div class="page-intro">
@@ -378,7 +429,7 @@
     <div class="form-card">
       <h2>Check-in da semana</h2>
       <p class="hint">Leva 10 segundos. Vale um registro por semana: se enviar de novo, o anterior é atualizado.</p>
-      <div class="field">
+      <div class="field ci-name-field">
         <label for="ci-student-search">Seu nome</label>
         <input type="text" id="ci-student-search" list="student-list" placeholder="Comece a digitar seu nome" autocomplete="off">
         <datalist id="student-list"></datalist>
@@ -421,8 +472,8 @@
   <section id="view-simulados" class="view">
     <div class="form-card" style="margin-bottom:24px;">
       <h2>Simulados</h2>
-      <p class="hint">Selecione seu nome pra responder um simulado aberto ou ver seu desempenho.</p>
-      <div class="field">
+      <p class="hint">Responda os simulados abertos e veja seu desempenho.</p>
+      <div class="field sim-name-field">
         <label for="sim-student-search">Seu nome</label>
         <div class="datalist-wrap">
           <input type="text" id="sim-student-search" list="student-list" placeholder="Comece a digitar seu nome...">
@@ -468,6 +519,17 @@
         <button class="btn" id="copy-ranking-prev">Copiar campeã da semana passada</button>
       </div>
       <div id="msg-preview" class="copy-box"></div>
+    </div>
+
+    <div class="form-card" style="max-width:none;margin-bottom:24px;">
+      <h2>Códigos de acesso dos alunos</h2>
+      <p class="hint">Cada aluno entra com o próprio nome e um código de 4 números. Gere os códigos que faltam e mande para cada um pelo WhatsApp. Se alguém perder o código ou passar para outra pessoa, gere um novo: o antigo para de funcionar na hora.</p>
+      <div class="btn-row">
+        <button class="btn primary" id="codes-generate">Gerar códigos que faltam</button>
+        <button class="btn" id="codes-load">Mostrar códigos</button>
+      </div>
+      <div id="codes-feedback" style="margin-top:12px;"></div>
+      <div id="codes-list"></div>
     </div>
 
     <h2 class="section-title"><span class="bar"></span>Horas acumuladas desde o início</h2>
@@ -565,18 +627,6 @@
   </div>
 </div>
 
-<div class="modal-overlay" id="pin-modal">
-  <div class="modal" style="max-width:340px;">
-    <button class="close-x" id="pin-modal-close">&times;</button>
-    <h3>Área do mentor</h3>
-    <p class="card-meta" style="margin-bottom:14px;">Digite o PIN de acesso.</p>
-    <div class="field">
-      <input type="password" id="pin-input" inputmode="numeric" placeholder="PIN" autocomplete="off">
-    </div>
-    <div id="pin-error"></div>
-    <button class="btn primary" id="pin-submit" style="width:100%;">Entrar</button>
-  </div>
-</div>
 
 <div class="modal-overlay" id="confirm-modal">
   <div class="modal" style="max-width:380px;">
@@ -594,12 +644,8 @@
 <script>
 const SEED_DATA = {"cangas": [], "checkins": [], "simulados": [], "simuladoAnswers": [], "studentGoals": []};
 const STORAGE_KEY = "chivunk_v2";
-const MENTOR_PIN_HASH = "31a7410194e6697906367e112964cf00da7b16d8ea7ef87cddb6396f2a1f1711";
 
-async function sha256Hex(text){
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("");
-}
+
 function showToast(message, kind){
   const el = document.getElementById("toast");
   const cls = kind === "warn" ? "warn-box" : "ok-box";
@@ -629,43 +675,6 @@ function showConfirm(title, message){
   });
 }
 
-function checkMentorPin(){
-  return new Promise((resolve) => {
-    const overlay = document.getElementById("pin-modal");
-    const input = document.getElementById("pin-input");
-    const errorBox = document.getElementById("pin-error");
-    const submitBtn = document.getElementById("pin-submit");
-    const closeBtn = document.getElementById("pin-modal-close");
-    input.value = "";
-    errorBox.innerHTML = "";
-    overlay.classList.add("open");
-    setTimeout(() => input.focus(), 50);
-
-    function cleanup(){
-      overlay.classList.remove("open");
-      submitBtn.removeEventListener("click", onSubmit);
-      input.removeEventListener("keydown", onKeydown);
-      closeBtn.removeEventListener("click", onCancel);
-    }
-    async function onSubmit(){
-      const hash = await sha256Hex(input.value.trim());
-      if(hash === MENTOR_PIN_HASH){
-        cleanup();
-        resolve(true);
-      } else {
-        errorBox.innerHTML = '<div class="warn-box">PIN incorreto.</div>';
-        input.value = "";
-        input.focus();
-      }
-    }
-    function onKeydown(e){ if(e.key === "Enter") onSubmit(); }
-    function onCancel(){ cleanup(); resolve(false); }
-
-    submitBtn.addEventListener("click", onSubmit);
-    input.addEventListener("keydown", onKeydown);
-    closeBtn.addEventListener("click", onCancel);
-  });
-}
 
 let DATA = null;
 let currentFilter = "todas";
@@ -708,18 +717,45 @@ let selectedSimStudentId = null;
 let simNewTrack = 'CFP';
 let simNewEssay = true;
 
-const SUPABASE_URL = "https://wfdnhjbuaqzmoikrtuut.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bOXY5_8xLv56bo72N8Uneg_tCxdsxxQ";
-const SUPABASE_TABLE = "app_state";
-
-function supabaseHeaders(extra = {}){
-  return {
-    "apikey": SUPABASE_PUBLISHABLE_KEY,
-    "Authorization": "Bearer " + SUPABASE_PUBLISHABLE_KEY,
-    "Content-Type": "application/json",
-    ...extra
-  };
+/* ===== Sessão: cada pessoa entra com o próprio código; o servidor confere ===== */
+const TOKEN_KEY = "chivunk_sessao";
+let SESSION_TOKEN = null;
+let ROLE = null;
+let ME = null;
+function lerToken(){
+  if(SESSION_TOKEN) return SESSION_TOKEN;
+  try{ SESSION_TOKEN = localStorage.getItem(TOKEN_KEY); }catch(e){}
+  return SESSION_TOKEN;
 }
+function salvarToken(t){
+  SESSION_TOKEN = t || null;
+  try{ if(t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); }catch(e){}
+}
+function mostrarEntrada(mensagem){
+  document.body.classList.add("sem-sessao");
+  document.body.classList.remove("papel-aluno", "papel-gestao");
+  if(mensagem) document.getElementById("gate-erro").innerHTML = `<div class="warn-box">${mensagem}</div>`;
+}
+async function api(path, body){
+  const token = lerToken();
+  const headers = { "content-type": "application/json" };
+  if(token) headers.authorization = "Bearer " + token;
+  const r = await fetch(path, {
+    method: body === undefined ? "GET" : "POST",
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store"
+  });
+  let j = {};
+  try{ j = await r.json(); }catch(e){}
+  if(r.status === 401 && !/\/entrar$/.test(path)){
+    salvarToken(null);
+    mostrarEntrada(token ? (j.erro || "Sua sessão terminou. Entre de novo.") : "");
+    const err = new Error(j.erro || "sem sessão"); err.semSessao = true; throw err;
+  }
+  return { status: r.status, ...j };
+}
+function nomeDaSessao(){ return ME ? `${ME.name} · ${ME.cangaLabel}` : ""; }
 
 function cloneData(value){
   return typeof structuredClone === "function"
@@ -728,27 +764,11 @@ function cloneData(value){
 }
 
 async function fetchRemoteData(){
-  const endpoint =
-    `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?key=eq.${encodeURIComponent(STORAGE_KEY)}&select=value`;
-
-  const response = await fetch(endpoint, {
-    method: "GET",
-    headers: supabaseHeaders(),
-    cache: "no-store"
-  });
-
-  if(!response.ok){
-    throw new Error(`Falha ao carregar dados: ${response.status} ${await response.text()}`);
-  }
-
-  const rows = await response.json();
-  if(Array.isArray(rows) && rows.length && rows[0].value){
-    return typeof rows[0].value === "string"
-      ? JSON.parse(rows[0].value)
-      : rows[0].value;
-  }
-
-  return null;
+  const r = await api("/api/estado");
+  if(!r.ok) throw new Error(r.erro || "Falha ao carregar dados");
+  ROLE = r.papel;
+  ME = r.eu || null;
+  return r.dados;
 }
 
 async function loadData(){
@@ -768,55 +788,28 @@ async function loadData(){
   return false;
 }
 
-async function persist(snapshot = DATA){
-  const endpoint = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?on_conflict=key`;
-
-  for(let attempt = 1; attempt <= 2; attempt++){
-    try{
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: supabaseHeaders({
-          "Prefer": "resolution=merge-duplicates,return=minimal"
-        }),
-        body: JSON.stringify({
-          key: STORAGE_KEY,
-          value: snapshot,
-          updated_at: new Date().toISOString()
-        })
-      });
-
-      if(!response.ok){
-        throw new Error(`Falha ao salvar: ${response.status} ${await response.text()}`);
-      }
-
-      return true;
-    }catch(e){
-      console.error("Erro ao salvar no Supabase (tentativa " + attempt + ")", e);
-      if(attempt === 1) await new Promise(r => setTimeout(r, 800));
-    }
-  }
-
-  return false;
-}
-
 /*
-  Aplica alterações sobre a versão mais recente do banco antes de salvar.
-  Isso reduz o risco de um check-in sobrescrever outro enviado quase ao mesmo tempo.
+  Gestão: aplica a alteração sobre a versão mais recente e grava pelo servidor.
+  Se alguém gravou no meio do caminho, busca de novo e repete.
 */
 async function mutateAndPersist(mutator){
-  try{
-    const latest = await fetchRemoteData();
-    if(!latest) throw new Error("Banco indisponível: nada foi salvo para não sobrescrever os dados.");
-    const working = cloneData(latest);
-    ensureSimData(working);
-    await mutator(working);
-    const saved = await persist(working);
-    if(saved) DATA = working;
-    return saved;
-  }catch(e){
-    console.error("Erro ao atualizar dados compartilhados", e);
-    return false;
+  if(ROLE !== "gestao") return false;
+  for(let tentativa = 0; tentativa < 4; tentativa++){
+    try{
+      const latest = await fetchRemoteData();
+      if(!latest) return false;
+      const working = cloneData(latest);
+      ensureSimData(working);
+      await mutator(working);
+      const r = await api("/api/gestao/salvar", { dados: working });
+      if(r.ok){ working.rev = r.rev; DATA = working; return true; }
+      if(r.status !== 409) return false;
+    }catch(e){
+      console.error("Erro ao gravar", e);
+      return false;
+    }
   }
+  return false;
 }
 
 /* ===== Semana das cangas (segunda a domingo) ===== */
@@ -1050,7 +1043,6 @@ function renderMyCangaResult(student){
     <div class="yoke-card">
       <div class="yoke-head">
         <div class="who">${student.cangaLabel}</div>
-        <button type="button" class="swap" data-swap="1">Não é você?</button>
       </div>
       <div class="yoke-sub">${niceFirst(student.name)}${partner ? ` e ${niceFirst(partner.name)}` : ''}, semana que fecha no domingo</div>
       <div class="yoke-stage">
@@ -1565,25 +1557,19 @@ function openAnswerModal(simuladoId){
     const fb = document.getElementById('sim-answer-feedback');
     btn.disabled = true;
     fb.innerHTML = '<div class="warn-box">Salvando...</div>';
-    const saved = await mutateAndPersist(async (working) => {
-      const targetSim = working.simulados.find(s=>s.id===sim.id);
-      if(!targetSim) throw new Error('Simulado não encontrado.');
-      if(!targetSim.isOpen) throw new Error('Lançamento fechado.');
-      const idx = working.simuladoAnswers.findIndex(a=>a.simuladoId===sim.id && a.studentId===student.id);
-      const record = {
-        id: idx>=0 ? working.simuladoAnswers[idx].id : 'sa'+Date.now()+Math.random().toString(36).slice(2,8),
-        simuladoId: sim.id, studentId: student.id, studentName: student.name, cangaLabel: student.cangaLabel,
-        answers, submittedAt: new Date().toISOString()
-      };
-      if(idx>=0) working.simuladoAnswers[idx] = record; else working.simuladoAnswers.push(record);
-    });
+    let saved = false, msgErro = '';
+    try{
+      const r = await api('/api/simulado', { simuladoId: sim.id, answers });
+      if(r.ok){ saved = true; DATA = await fetchRemoteData(); ensureSimData(DATA); }
+      else msgErro = r.erro || '';
+    }catch(e){ if(e.semSessao) return; }
     btn.disabled = false;
     if(saved){
       fb.innerHTML = '<div class="ok-box">Respostas salvas!</div>';
       renderSimulados();
       setTimeout(()=>{ document.getElementById('modal').classList.remove('open'); }, 900);
     } else {
-      fb.innerHTML = '<div class="warn-box">Não deu pra salvar agora. Tente novamente em alguns segundos.</div>';
+      fb.innerHTML = `<div class="warn-box">${msgErro || 'Não deu pra salvar agora. Tente novamente em alguns segundos.'}</div>`;
     }
   });
 }
@@ -1937,8 +1923,8 @@ function rankingRowHTML(r, i, highlightCangaId){
 }
 
 function currentStudent(){
-  const input = document.getElementById("my-canga-search");
-  return input ? findStudentBySearchValue(input.value) : null;
+  if(ROLE !== "aluno" || !ME) return null;
+  return allStudents().find(s => s.id === ME.id) || null;
 }
 
 function renderLeaderboard(){
@@ -2226,22 +2212,115 @@ function openEditModal(id){
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-  const loaded = await loadData();
-  if(!loaded) showToast("Não consegui carregar os dados agora. Atualize a página em alguns segundos.", "warn");
+  const tinhaSessao = !!lerToken();
+  const loaded = tinhaSessao ? await loadData() : (DATA = cloneData(SEED_DATA), ensureSimData(DATA), false);
+  if(!tinhaSessao || !ROLE){
+    mostrarEntrada(tinhaSessao && lerToken() ? "Não consegui carregar os dados agora. Atualize a página em alguns segundos." : "");
+  } else {
+    document.body.classList.remove("sem-sessao");
+    document.body.classList.add(ROLE === "gestao" ? "papel-gestao" : "papel-aluno");
+  }
+  if(tinhaSessao && ROLE && !loaded) showToast("Não consegui carregar os dados agora. Atualize a página em alguns segundos.", "warn");
+
+  async function entrarAluno(){
+    const nome = document.getElementById("gate-nome").value.trim();
+    const codigo = document.getElementById("gate-codigo").value.trim();
+    const box = document.getElementById("gate-erro");
+    if(!nome || !/^\d{4}$/.test(codigo)){ box.innerHTML = '<div class="warn-box">Digite seu nome e o código de 4 números.</div>'; return; }
+    const btn = document.getElementById("gate-entrar");
+    btn.disabled = true; box.innerHTML = '<div class="warn-box">Conferindo...</div>';
+    try{
+      const r = await api("/api/entrar", { nome, codigo });
+      if(r.ok){ salvarToken(r.token); location.reload(); return; }
+      box.innerHTML = `<div class="warn-box">${r.erro || "Não deu para entrar agora."}</div>`;
+    }catch(e){ box.innerHTML = '<div class="warn-box">Não deu para entrar agora. Tente de novo em alguns segundos.</div>'; }
+    btn.disabled = false;
+  }
+  async function entrarGestao(){
+    const senha = document.getElementById("gate-senha").value;
+    const box = document.getElementById("gate-erro-gestao");
+    if(!senha){ box.innerHTML = '<div class="warn-box">Digite a senha.</div>'; return; }
+    const btn = document.getElementById("gate-entrar-gestao");
+    btn.disabled = true; box.innerHTML = '<div class="warn-box">Conferindo...</div>';
+    try{
+      const r = await api("/api/gestao/entrar", { senha });
+      if(r.ok){ salvarToken(r.token); location.reload(); return; }
+      box.innerHTML = `<div class="warn-box">${r.erro || "Não deu para entrar agora."}</div>`;
+    }catch(e){ box.innerHTML = '<div class="warn-box">Não deu para entrar agora. Tente de novo em alguns segundos.</div>'; }
+    btn.disabled = false;
+  }
+  document.getElementById("gate-entrar").addEventListener("click", entrarAluno);
+  document.getElementById("gate-codigo").addEventListener("keydown", (e) => { if(e.key === "Enter") entrarAluno(); });
+  document.getElementById("gate-entrar-gestao").addEventListener("click", entrarGestao);
+  document.getElementById("gate-senha").addEventListener("keydown", (e) => { if(e.key === "Enter") entrarGestao(); });
+  document.getElementById("gate-ir-gestao").addEventListener("click", () => {
+    document.getElementById("gate-aluno").style.display = "none";
+    document.getElementById("gate-gestao").style.display = "";
+    document.getElementById("gate-senha").focus();
+  });
+  document.getElementById("gate-ir-aluno").addEventListener("click", () => {
+    document.getElementById("gate-gestao").style.display = "none";
+    document.getElementById("gate-aluno").style.display = "";
+  });
+  function sair(){ salvarToken(null); location.reload(); }
+
+  function codigoMensagem(a){
+    return `Olá, ${niceFirst(a.name)}! O Quadro de Cangas agora tem acesso individual. Para entrar, use seu nome e este código: ${a.code}\n\n${SITE_URL}\n\nO código é só seu. Não passe para ninguém.`;
+  }
+  function renderCodigos(lista){
+    const el = document.getElementById("codes-list");
+    lista = lista.slice().sort((a,b) => a.cangaLabel.localeCompare(b.cangaLabel, undefined, {numeric:true}) || a.name.localeCompare(b.name, "pt-BR"));
+    el.innerHTML = lista.map(a => {
+      const link = a.code ? waLink(a.whatsapp) : null;
+      return `<div class="code-row">
+        <div><div class="nm">${a.name}</div><div class="meta">${a.cangaLabel}${a.whatsapp ? "" : ", sem WhatsApp cadastrado"}</div></div>
+        <div class="cd">${a.code || "sem código"}</div>
+        <div class="acts">
+          ${link ? `<a class="btn small wa" href="${link}?text=${encodeURIComponent(codigoMensagem(a))}" target="_blank" rel="noopener">Enviar no WhatsApp</a>` : ""}
+          ${a.code ? `<button class="btn small" data-copiar="${a.studentId}">Copiar mensagem</button>` : ""}
+          <button class="btn small" data-novo="${a.studentId}">${a.code ? "Novo código" : "Gerar código"}</button>
+        </div>
+      </div>`;
+    }).join("");
+    el._lista = lista;
+  }
+  async function carregarCodigos(corpo){
+    const fb = document.getElementById("codes-feedback");
+    fb.innerHTML = '<div class="warn-box">Carregando...</div>';
+    try{
+      const r = corpo ? await api("/api/gestao/codigos", corpo) : await api("/api/gestao/codigos");
+      if(!r.ok){ fb.innerHTML = `<div class="warn-box">${r.erro || "Não deu agora."}</div>`; return; }
+      const faltam = r.alunos.filter(a => !a.code).length;
+      fb.innerHTML = faltam ? `<div class="warn-box">${faltam} aluno(s) ainda sem código.</div>` : '<div class="ok-box">Todos os alunos têm código.</div>';
+      renderCodigos(r.alunos);
+    }catch(e){ if(!e.semSessao) fb.innerHTML = '<div class="warn-box">Não deu agora. Tente de novo.</div>'; }
+  }
+  document.getElementById("codes-load").addEventListener("click", () => carregarCodigos());
+  document.getElementById("codes-generate").addEventListener("click", () => carregarCodigos({ gerar: "faltam" }));
+  document.getElementById("codes-list").addEventListener("click", async (e) => {
+    const novo = e.target.closest("button[data-novo]");
+    const copiar = e.target.closest("button[data-copiar]");
+    if(novo){
+      const a = (document.getElementById("codes-list")._lista || []).find(x => x.studentId === novo.dataset.novo);
+      if(a && a.code){
+        const ok = await showConfirm("Gerar novo código?", `O código atual de ${a.name} para de funcionar na hora e ele(a) precisa entrar de novo com o código novo.`);
+        if(!ok) return;
+      }
+      carregarCodigos({ studentId: novo.dataset.novo });
+    }
+    if(copiar){
+      const a = (document.getElementById("codes-list")._lista || []).find(x => x.studentId === copiar.dataset.copiar);
+      if(a){ const ok = await copyText(codigoMensagem(a)); showToast(ok ? "Mensagem copiada." : "Não consegui copiar.", ok ? undefined : "warn"); }
+    }
+  });
+  document.getElementById("sair-btn").addEventListener("click", sair);
   renderPainel();
   populateStudentDatalist();
 
   document.getElementById("my-canga-result").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-go]");
     if(b){ switchView(b.dataset.go); window.scrollTo({top:0}); return; }
-    if(e.target.closest("button[data-swap]")){
-      const input = document.getElementById("my-canga-search");
-      input.value = "";
-      document.getElementById("my-canga-result").innerHTML = "";
-      document.getElementById("my-canga-find").style.display = "";
-      input.focus();
-      renderLeaderboard();
-    }
+    if(e.target.closest("button[data-swap]")) sair();
   });
 
   async function showAndCopy(text){
@@ -2255,22 +2334,17 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Minha Canga (Painel)
   const myCangaSearch = document.getElementById("my-canga-search");
-  myCangaSearch.value = recallStudentName(STUDENT_NAME_KEY);
+  myCangaSearch.value = nomeDaSessao();
   myCangaSearch.addEventListener("input", () => {
     const student = findStudentBySearchValue(myCangaSearch.value);
     renderMyCangaResult(student);
     renderLeaderboard();
-    if(student) syncRememberedName(myCangaSearch.value);
+
   });
   if(myCangaSearch.value) myCangaSearch.dispatchEvent(new Event("input"));
 
-  let gestaoUnlocked = false;
-  document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", async () => {
-    if(b.dataset.view === "gestao" && !gestaoUnlocked){
-      const ok = await checkMentorPin();
-      if(!ok) return;
-      gestaoUnlocked = true;
-    }
+  document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => {
+    if(b.dataset.view === "gestao" && ROLE !== "gestao") return;
     switchView(b.dataset.view);
   }));
 
@@ -2305,7 +2379,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Simulados: aba do aluno
   const simSearchInput = document.getElementById("sim-student-search");
-  simSearchInput.value = recallStudentName(STUDENT_NAME_KEY);
+  simSearchInput.value = nomeDaSessao();
   simSearchInput.addEventListener("input", () => {
     const student = findStudentBySearchValue(simSearchInput.value);
     const who = document.getElementById("sim-who");
@@ -2313,7 +2387,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       selectedSimStudentId = student.id;
       who.style.display = "block";
       who.innerHTML = `Você: <b>${student.name}</b> · ${student.cangaLabel}`;
-      rememberStudentName(STUDENT_NAME_KEY, simSearchInput.value);
+
     } else {
       selectedSimStudentId = null;
       who.style.display = "none";
@@ -2517,7 +2591,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const searchInput = document.getElementById("ci-student-search");
   const hoursInput = document.getElementById("ci-hours-done");
   const submitBtn = document.getElementById("ci-submit");
-  searchInput.value = recallStudentName(STUDENT_NAME_KEY);
+  searchInput.value = nomeDaSessao();
 
   function refreshSubmitState(){
     const hasHours = hoursInput.value.trim() !== "" && !isNaN(parseFloat(hoursInput.value)) && parseFloat(hoursInput.value) >= 0;
@@ -2547,7 +2621,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ? `Sua canga: <b>${student.cangaLabel}</b>. Você já registrou ${fmtH(existing.hoursDone)} nesta semana; enviar de novo atualiza.`
         : `Sua canga: <b>${student.cangaLabel}</b>`;
       if(existing && hoursInput.value === "") hoursInput.value = existing.hoursDone || 0;
-      syncRememberedName(searchInput.value);
+
       const hist = studentCheckins(student.id).slice(0,4);
       document.getElementById("ci-history").innerHTML = hist.length ? (
         '<div class="hint" style="margin:14px 0 6px;">Seus últimos registros:</div>' +
@@ -2597,26 +2671,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     const fb = document.getElementById("ci-feedback");
     submitBtn.disabled = true;
     fb.innerHTML = `<div class="warn-box">Salvando...</div>`;
-    const week = isoWeek(new Date());
-    const checkin = {
-      id: "chk" + Date.now() + "-" + Math.random().toString(36).slice(2,8),
-      studentId: student.id,
-      studentName: student.name,
-      cangaId: student.cangaId,
-      cangaLabel: student.cangaLabel,
-      week,
-      date: new Date().toISOString(),
-      hoursDone,
-      called: calledPartner === true
-    };
-    let updated = false;
-    const saved = await mutateAndPersist(async (working) => {
-      if(!Array.isArray(working.checkins)) working.checkins = [];
-      const before = working.checkins.length;
-      working.checkins = working.checkins.filter(ci => !(ci.studentId === student.id && ci.week === week));
-      updated = working.checkins.length < before;
-      working.checkins.push(checkin);
-    });
+    let updated = false, saved = false, week = weekKey(0), msgErro = "";
+    try{
+      const r = await api("/api/checkin", { hoursDone, called: calledPartner === true });
+      if(r.ok){
+        saved = true; updated = !!r.atualizado; week = r.semana || week;
+        DATA = await fetchRemoteData(); ensureSimData(DATA);
+      } else msgErro = r.erro || "";
+    }catch(e){ if(e.semSessao) return; }
 
     if(saved){
       const pos = cangaPosition(student.cangaId, week);
@@ -2629,7 +2691,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       searchInput.dispatchEvent(new Event("input"));
       renderPainel();
     } else {
-      fb.innerHTML = `<div class="warn-box">Não deu pra salvar agora. Tente de novo em alguns segundos.</div>`;
+      fb.innerHTML = `<div class="warn-box">${msgErro || "Não deu pra salvar agora. Tente de novo em alguns segundos."}</div>`;
     }
     refreshSubmitState();
   });
