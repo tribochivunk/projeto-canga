@@ -1045,8 +1045,9 @@ function botaoConvite(h){
   const wa = waLink(h.whatsapp);
   const quando = h.convidadoEm ? new Date(h.convidadoEm).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "";
   if(!texto) return `<span class="btn small wa" aria-disabled="true" style="opacity:.5;">Preparando convite...</span>`;
-  if(!wa) return `<button class="btn small wa" data-heroi-copiar="${h.id}">Copiar convite</button>`;
-  return `<a class="btn small wa" href="${wa}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener" data-heroi-convite="${h.id}">${quando ? "Convidar de novo (" + quando + ")" : "Convidar no WhatsApp"}</a>`;
+  const copiar = `<button class="btn small" data-heroi-copiar="${h.id}">Copiar mensagem</button>`;
+  if(!wa) return copiar;
+  return `<a class="btn small wa" href="${wa}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener" data-heroi-convite="${h.id}">${quando ? "Convidar de novo (" + quando + ")" : "Convidar no WhatsApp"}</a>` + copiar;
 }
 function fotoPublicaUrl(h){ return h.publicado && h.foto && h.foto.v ? `/galeria/foto/${encodeURIComponent(h.id)}.jpg?v=${h.foto.v}` : null; }
 function renderHeroisGestao(){
@@ -2873,7 +2874,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(cp){
       const h = (DATA.herois || []).find(x => x.id === cp.dataset.heroiCopiar);
       const texto = h && conviteHeroi(h);
-      if(texto) copyText(texto).then(ok => { showToast(ok ? "Convite copiado. Cole na conversa com a pessoa." : "Não consegui copiar.", ok ? undefined : "warn"); if(ok) marcarConvidado(h.id); });
+      if(texto) copyText(texto).then(ok => { showToast(ok ? `Mensagem de ${escHTML(niceFirst(h.nome))} copiada. Cole na conversa com a pessoa.` : "Não consegui copiar.", ok ? undefined : "warn"); if(ok) marcarConvidado(h.id); });
     }
     const cv = e.target.closest("[data-heroi-convite]");
     if(cv) marcarConvidado(cv.dataset.heroiConvite);
