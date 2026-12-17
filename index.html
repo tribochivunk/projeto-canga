@@ -1249,10 +1249,17 @@ function mensagemLinkHeroi(h, url){
   const concs = (h.concursos || []).map(concursoTexto).filter(Boolean);
   const aprov = concs.length ? concs.join(" e ") : "seu concurso";
   return `Olá, ${niceFirst(h.nome)}! Aqui é o Tiago, da Mentoria Chivunk.\n\n`
-    + `Você estudou nas cangas da Tribo e conquistou a aprovação no ${aprov}. Essa história merece ficar registrada.\n\n`
+    + (heroiAtivo(h)
+      ? `Você estuda nas cangas da Tribo e já conquistou a aprovação no ${aprov}. Essa história merece ficar registrada.\n\n`
+      : `Você estudou nas cangas da Tribo e conquistou a aprovação no ${aprov}. Essa história merece ficar registrada.\n\n`)
     + `Criamos a Galeria dos Heróis, um mural com quem passou pelas cangas e foi aprovado. Ela aparece para todos os alunos que entram no Quadro de Cangas e na página da Mentoria Chivunk. Quem está estudando hoje vai ver sua foto e ler o que você escreveu. Numa semana difícil, a sua mensagem pode ser o que segura alguém no plano.\n\n`
     + `Leva uns 2 minutos: uma foto sua e uma mensagem curta para quem ainda está na caminhada.\n${url}\n\n`
     + `O link é só seu, e nada vai ao ar sem a sua autorização.`;
+}
+function heroiAtivo(h){
+  if(h.ativo) return true;
+  const k = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  try{ return allStudents().some(st => k(st.name) === k(h.nome)); }catch(e){ return false; }
 }
 let LINKS_HEROIS = null;
 const LINKS_TENTADOS = new Set();
