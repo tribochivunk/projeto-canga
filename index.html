@@ -2680,11 +2680,13 @@ function findStudentBySearchValue(val){
       || students.find(s => normName(s.name) === normName(nameOnly));
 }
 
-function nextCangaNumber(){
-  let max = 0;
-  DATA.cangas.forEach(c => { const m = c.label.match(/(\d+)/); if(m) max = Math.max(max, parseInt(m[1],10)); });
-  return max + 1;
+/* cada canga guarda o número dela para sempre: o próximo número passa do maior já usado, inclusive nas arquivadas */
+function maiorNumeroCanga(d){
+  let max = Number(d.ultimoNumeroCanga) || 0;
+  [...(d.cangas || []), ...(d.cangasArquivadas || [])].forEach(c => { const m = String(c.label || "").match(/(\d+)/); if(m) max = Math.max(max, parseInt(m[1],10)); });
+  return max;
 }
+function nextCangaNumber(){ return maiorNumeroCanga(DATA) + 1; }
 function checkDuplicateNames(n1, n2){
   const existing = new Set();
   DATA.cangas.forEach(c => c.students.forEach(s => existing.add(normName(s.name))));
@@ -3318,12 +3320,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     submitBtn.disabled = true;
     let createdLabel = "";
     const saved = await mutateAndPersist(async (working) => {
-      let max = 0;
-      working.cangas.forEach(c => {
-        const m = c.label.match(/(\d+)/);
-        if(m) max = Math.max(max, parseInt(m[1],10));
-      });
-      const num = max + 1;
+      const num = maiorNumeroCanga(working) + 1;
+      working.ultimoNumeroCanga = num;
       const newId = "c" + String(Date.now()) + Math.random().toString(36).slice(2,6);
       const students = [{id:newId+"-a", name:n1, whatsapp:wa1}];
       if(n2) students.push({id:newId+"-b", name:n2, whatsapp:wa2});
