@@ -2,6 +2,7 @@
   Quadro de Cangas: servidor da página.
   Confere o código de cada aluno e a senha da Gestão, entrega a cada pessoa só o que ela pode ver
   e faz todas as gravações no banco. O banco fica fechado para acesso direto pela página.
+  Também serve a Galeria dos Heróis (pública) e o link pessoal de cada aprovado.
 
   Variáveis na Cloudflare (Workers > projeto-canga > Configurações > Variáveis e segredos):
     SUPABASE_SECRET_KEY  (segredo) chave secreta do projeto na Supabase
@@ -193,8 +194,117 @@ function gerarCodigo(usados){
   throw new Error("sem códigos livres");
 }
 
+/* ---------------- Galeria dos Heróis ---------------- */
+const HEROI_NOVO_DIAS = 14;
+const FOTO_MAX = 700000; /* tamanho máximo da foto em base64 */
+const fotoKey = (id) => "heroi_foto:" + id;
+const fotoEnvioKey = (id) => "heroi_foto_envio:" + id;
+
+function limparTexto(s, max){
+  return String(s || "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200D\u2060\uFEFF\u00AD]/g, "")
+    .replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+}
+function fotoValida(dataUrl){
+  if(typeof dataUrl !== "string") return null;
+  const m = dataUrl.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+  if(!m || m[1].length > FOTO_MAX || m[1].length < 200) return null;
+  const ini = atob(m[1].slice(0, 8));
+  if(ini.charCodeAt(0) !== 0xFF || ini.charCodeAt(1) !== 0xD8) return null;
+  return m[1];
+}
+async function gravarLinha(env, key, value){
+  const r = await fetch(sbUrl(env, "on_conflict=key"), {
+    method: "POST",
+    headers: sbHeaders(env, { Prefer: "resolution=merge-duplicates,return=minimal" }),
+    body: JSON.stringify({ key, value, updated_at: new Date().toISOString() })
+  });
+  if(!r.ok) throw new Error("banco " + r.status + " " + (await r.text()).slice(0, 200));
+}
+async function apagarLinha(env, key){
+  const r = await fetch(sbUrl(env, `key=eq.${encodeURIComponent(key)}`), { method: "DELETE", headers: sbHeaders(env) });
+  if(!r.ok) throw new Error("banco " + r.status);
+}
+function ordenarHerois(lista){
+  const ano = (h) => Math.max(0, ...((h.concursos || []).map(c => Number(c.ano) || 0)));
+  return lista.slice().sort((a, b) => (ano(b) - ano(a)) || String(b.publicadoEm || "").localeCompare(String(a.publicadoEm || "")) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+}
+function heroiPublico(h){
+  const novo = h.publicadoEm && (Date.now() - Date.parse(h.publicadoEm)) < HEROI_NOVO_DIAS * 86400000;
+  return {
+    id: h.id,
+    nome: h.nome,
+    concursos: (h.concursos || []).filter(c => c && c.nome).map(c => ({ nome: String(c.nome), ano: Number(c.ano) || null })),
+    mensagem: h.mensagem || "",
+    foto: h.foto && h.foto.v ? `/galeria/foto/${encodeURIComponent(h.id)}.jpg?v=${h.foto.v}` : null,
+    canga: h.canga || null,
+    novo: !!novo
+  };
+}
+async function chaveHeroi(env){
+  const base = await crypto.subtle.digest("SHA-256", enc.encode("cangas-heroi|" + env.SUPABASE_SECRET_KEY + "|" + env.GESTAO_SENHA));
+  return crypto.subtle.importKey("raw", base, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+}
+async function linkHeroi(env, heroi){
+  const corpo = b64url(enc.encode(JSON.stringify({ h: heroi.id, v: heroi.linkV || 1 })));
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", await chaveHeroi(env), enc.encode(corpo)));
+  return corpo + "." + b64url(sig).slice(0, 22);
+}
+async function lerLinkHeroi(env, token){
+  const [corpo, sig] = String(token || "").split(".");
+  if(!corpo || !sig) return null;
+  const certo = b64url(new Uint8Array(await crypto.subtle.sign("HMAC", await chaveHeroi(env), enc.encode(corpo)))).slice(0, 22);
+  if(!iguais(certo, sig)) return null;
+  try{ return JSON.parse(new TextDecoder().decode(b64urlDecode(corpo))); }catch(e){ return null; }
+}
+async function heroiDoLink(env, token, dados){
+  const p = await lerLinkHeroi(env, token);
+  if(!p) return null;
+  const h = (dados.herois || []).find(x => x.id === p.h);
+  if(!h || (h.linkV || 1) !== p.v) return null;
+  return h;
+}
+
+/* galeria pública com cache de 60 segundos */
+async function galeriaPublica(env, ctx){
+  const cache = caches.default;
+  const chave = new Request("https://cache.cangas.local/galeria-v1");
+  const hit = await cache.match(chave);
+  if(hit) return hit;
+  const dados = await lerLinha(env, DATA_KEY);
+  const lista = ordenarHerois((dados.herois || []).filter(h => h.publicado && h.autorizado !== false)).map(heroiPublico);
+  const resp = new Response(JSON.stringify({ ok: true, herois: lista }), {
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "public, max-age=60",
+      "access-control-allow-origin": "*"
+    }
+  });
+  if(ctx) ctx.waitUntil(cache.put(chave, resp.clone()));
+  return resp;
+}
+async function limparCacheGaleria(){
+  try{ await caches.default.delete(new Request("https://cache.cangas.local/galeria-v1")); }catch(e){}
+}
+
+async function servirFoto(env, ctx, request, id){
+  const cache = caches.default;
+  const hit = await cache.match(request);
+  if(hit) return hit;
+  const dados = await lerLinha(env, DATA_KEY);
+  const h = (dados.herois || []).find(x => x.id === id);
+  if(!h || !h.publicado || !h.foto) return new Response("Não encontrada", { status: 404 });
+  const linha = await lerLinha(env, fotoKey(id));
+  if(!linha || !linha.b64) return new Response("Não encontrada", { status: 404 });
+  const bytes = Uint8Array.from(atob(linha.b64), c => c.charCodeAt(0));
+  const resp = new Response(bytes, {
+    headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400", "access-control-allow-origin": "*" }
+  });
+  if(ctx) ctx.waitUntil(cache.put(request, resp.clone()));
+  return resp;
+}
+
 /* ---------------- rotas ---------------- */
-async function rotas(request, env, url){
+async function rotas(request, env, url, ctx){
   const metodo = request.method;
   const caminho = url.pathname;
 
@@ -249,6 +359,41 @@ async function rotas(request, env, url){
     }
     if(auth.fails.__gestao){ delete auth.fails.__gestao; await gravarAuth(env, auth); }
     return json({ ok: true, token: await assinar(env, { t: "g", exp: agora + GESTAO_DIAS * 86400000 }) });
+  }
+
+  /* Galeria dos Heróis: aberta para qualquer pessoa */
+  if(caminho === "/api/galeria" && metodo === "GET") return galeriaPublica(env, ctx);
+
+  /* link pessoal do aprovado: ver e enviar foto e mensagem */
+  if(caminho === "/api/heroi" && (metodo === "GET" || metodo === "POST")){
+    const token = metodo === "GET" ? url.searchParams.get("t") : corpo.t;
+    const dados = await lerLinha(env, DATA_KEY);
+    const h = await heroiDoLink(env, token, dados);
+    if(!h) return erro(404, "Este link não vale mais. Peça um link novo para a equipe da Mentoria.");
+    if(metodo === "GET"){
+      return json({ ok: true, heroi: {
+        nome: h.nome, concursos: h.concursos || [], mensagem: (h.envio && h.envio.mensagem) || h.mensagem || "",
+        temFoto: !!(h.foto && h.foto.v), enviadoEm: h.envio ? h.envio.em : null, publicado: !!h.publicado,
+        fotoUrl: h.publicado && h.foto && h.foto.v ? `/galeria/foto/${encodeURIComponent(h.id)}.jpg?v=${h.foto.v}` : null
+      }});
+    }
+    const mensagem = limparTexto(corpo.mensagem, 280);
+    if(corpo.autorizo !== true) return erro(400, "Marque a autorização para aparecer na Galeria.");
+    if(mensagem.length < 10) return erro(400, "Escreva uma mensagem para a Tribo (pelo menos uma frase).");
+    let foto = null;
+    if(corpo.foto){
+      foto = fotoValida(corpo.foto);
+      if(!foto) return erro(400, "Não consegui ler a foto. Tente outra imagem.");
+    }
+    if(foto) await gravarLinha(env, fotoEnvioKey(h.id), { b64: foto, em: new Date().toISOString() });
+    const res = await alterarDados(env, (d) => {
+      const alvo = (d.herois || []).find(x => x.id === h.id);
+      if(!alvo) return { erro: "Não encontrei sua placa." };
+      alvo.envio = { mensagem, temFoto: !!foto || !!(alvo.envio && alvo.envio.temFoto), autorizado: true, em: new Date().toISOString() };
+      return { ok: true };
+    });
+    if(res.erro) return erro(400, res.erro);
+    return json({ ok: true });
   }
 
   /* daqui para baixo, só com sessão válida */
@@ -332,6 +477,7 @@ async function rotas(request, env, url){
     const revLida = novo.rev == null ? null : novo.rev;
     const ok = await gravarDados(env, novo, revLida);
     if(!ok) return json({ ok: false, conflito: true }, 409);
+    await limparCacheGaleria();
     return json({ ok: true, rev: novo.rev });
   }
 
@@ -361,19 +507,125 @@ async function rotas(request, env, url){
     });
   }
 
+  /* Galeria: link pessoal do aprovado */
+  if(caminho === "/api/gestao/heroi/link" && metodo === "POST"){
+    let link = null;
+    const res = await alterarDados(env, (d) => {
+      const h = (d.herois || []).find(x => x.id === corpo.heroiId);
+      if(!h) return { erro: "Herói não encontrado." };
+      if(corpo.novo === true || !h.linkV) h.linkV = (h.linkV || 0) + 1;
+      link = h;
+      return { ok: true };
+    });
+    if(res.erro) return erro(400, res.erro);
+    return json({ ok: true, token: await linkHeroi(env, link) });
+  }
+
+  /* Galeria: fotos (ver, trocar, remover) */
+  if(caminho === "/api/gestao/heroi/fotos" && metodo === "GET"){
+    const id = url.searchParams.get("id") || "";
+    const [pub, env2] = await Promise.all([lerLinha(env, fotoKey(id)), lerLinha(env, fotoEnvioKey(id))]);
+    return json({ ok: true,
+      publicada: pub && pub.b64 ? "data:image/jpeg;base64," + pub.b64 : null,
+      envio: env2 && env2.b64 ? "data:image/jpeg;base64," + env2.b64 : null });
+  }
+  if(caminho === "/api/gestao/heroi/foto" && metodo === "POST"){
+    const id = String(corpo.heroiId || "");
+    let foto = null;
+    if(corpo.remover !== true){
+      foto = fotoValida(corpo.foto);
+      if(!foto) return erro(400, "Não consegui ler a foto. Tente outra imagem.");
+    }
+    const dados = await lerLinha(env, DATA_KEY);
+    if(!(dados.herois || []).some(x => x.id === id)) return erro(400, "Herói não encontrado.");
+    if(foto) await gravarLinha(env, fotoKey(id), { b64: foto, em: new Date().toISOString() });
+    else await apagarLinha(env, fotoKey(id));
+    const res = await alterarDados(env, (d) => {
+      const h = (d.herois || []).find(x => x.id === id);
+      if(!h) return { erro: "Herói não encontrado." };
+      h.foto = foto ? { v: ((h.foto && h.foto.v) || 0) + 1 } : null;
+      return { ok: true, foto: h.foto };
+    });
+    if(res.erro) return erro(400, res.erro);
+    await limparCacheGaleria();
+    return json(res);
+  }
+
+  /* Galeria: aprovar ou descartar o que o aprovado enviou */
+  if(caminho === "/api/gestao/heroi/envio" && metodo === "POST"){
+    const id = String(corpo.heroiId || "");
+    const aprovar = corpo.acao === "aprovar";
+    const dados = await lerLinha(env, DATA_KEY);
+    const atual = (dados.herois || []).find(x => x.id === id);
+    if(!atual || !atual.envio) return erro(400, "Não há envio esperando aprovação.");
+    let novaFoto = false;
+    if(aprovar && atual.envio.temFoto){
+      const pend = await lerLinha(env, fotoEnvioKey(id));
+      if(pend && pend.b64){ await gravarLinha(env, fotoKey(id), { b64: pend.b64, em: new Date().toISOString() }); novaFoto = true; }
+    }
+    const res = await alterarDados(env, (d) => {
+      const h = (d.herois || []).find(x => x.id === id);
+      if(!h || !h.envio) return { erro: "Não há envio esperando aprovação." };
+      if(aprovar){
+        h.mensagem = h.envio.mensagem;
+        h.autorizado = true;
+        if(novaFoto) h.foto = { v: ((h.foto && h.foto.v) || 0) + 1 };
+        if(corpo.publicar !== false && !h.publicado){ h.publicado = true; h.publicadoEm = new Date().toISOString(); }
+      }
+      h.envio = null;
+      return { ok: true };
+    });
+    if(res.erro) return erro(400, res.erro);
+    try{ await apagarLinha(env, fotoEnvioKey(id)); }catch(e){}
+    await limparCacheGaleria();
+    return json(res);
+  }
+
+  /* Galeria: apagar herói por completo (com as fotos) */
+  if(caminho === "/api/gestao/heroi/apagar" && metodo === "POST"){
+    const id = String(corpo.heroiId || "");
+    const res = await alterarDados(env, (d) => {
+      const antes = (d.herois || []).length;
+      d.herois = (d.herois || []).filter(x => x.id !== id);
+      return d.herois.length < antes ? { ok: true } : { erro: "Herói não encontrado." };
+    });
+    if(res.erro) return erro(400, res.erro);
+    try{ await apagarLinha(env, fotoKey(id)); await apagarLinha(env, fotoEnvioKey(id)); }catch(e){}
+    await limparCacheGaleria();
+    return json(res);
+  }
+
+  if(caminho === "/api/gestao/galeria/atualizada" && metodo === "POST"){
+    await limparCacheGaleria();
+    return json({ ok: true });
+  }
+
   return erro(404, "Rota não encontrada.");
 }
 
 export default {
-  async fetch(request, env){
+  async fetch(request, env, ctx){
     const url = new URL(request.url);
     if(url.pathname.startsWith("/api/")){
+      if(request.method === "OPTIONS" && url.pathname === "/api/galeria"){
+        return new Response(null, { status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET" } });
+      }
       try{
-        return await rotas(request, env, url);
+        return await rotas(request, env, url, ctx);
       }catch(e){
         console.error(e && e.stack || e);
         return erro(500, "Não deu para completar agora. Tente de novo em alguns segundos.");
       }
+    }
+    const foto = url.pathname.match(/^\/galeria\/foto\/([A-Za-z0-9_-]{1,60})\.jpg$/);
+    if(foto && request.method === "GET"){
+      if(!env.SUPABASE_SECRET_KEY) return new Response("Indisponível", { status: 503 });
+      try{ return await servirFoto(env, ctx, request, foto[1]); }
+      catch(e){ console.error(e && e.stack || e); return new Response("Indisponível", { status: 503 }); }
+    }
+    /* página do link pessoal do aprovado */
+    if(/^\/heroi\/[A-Za-z0-9_.-]+$/.test(url.pathname)){
+      return env.ASSETS.fetch(new Request(new URL("/heroi", url), request));
     }
     return env.ASSETS.fetch(request);
   }

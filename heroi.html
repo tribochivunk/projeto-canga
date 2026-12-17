@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1F2328">
+<link rel="icon" type="image/png" href="/favicon.png">
+<title>Galeria dos Heróis | Tribo Chivunk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EDEFF1;--panel:#fff;--raised:#F5F6F7;--red:#C8100A;--red-b:#B00E09;--red-soft:#FCEBEA;
+    --ink:#1F2328;--gray:#68717A;--line:#DDE1E5;--ok:#23804D;--ok-dim:#E3F3EA;--warn-dim:#FBF0DC;
+    --shadow:0 1px 2px rgba(31,35,40,.06), 0 6px 20px rgba(31,35,40,.05);
+    --display:'Bricolage Grotesque','Figtree',system-ui,sans-serif;
+    --body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important;} }
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15.5px;line-height:1.5;}
+  header{background:var(--ink);padding:14px 20px;display:flex;justify-content:center;}
+  header img{height:26px;display:block;}
+  main{max-width:880px;margin:0 auto;padding:28px 20px 64px;}
+  h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,6vw,40px);letter-spacing:-.02em;line-height:1.08;margin:0 0 8px;}
+  .lead{color:var(--gray);font-size:16px;margin:0 0 26px;max-width:56ch;}
+  .lead b{color:var(--ink);}
+  .grid{display:grid;grid-template-columns:240px 1fr;gap:28px;align-items:start;}
+  @media (max-width:680px){ .grid{grid-template-columns:1fr;} .preview{max-width:230px;margin:0 auto;} }
+  .preview-label{font-size:13px;color:var(--gray);font-weight:600;margin:0 0 8px;text-align:center;}
+  .heroi{background:var(--panel);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;}
+  .heroi-foto{position:relative;aspect-ratio:4/5;background:#1F2328;overflow:hidden;}
+  .heroi-foto img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;display:block;}
+  .heroi-brasao{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(120% 80% at 50% 30%, #2C3238 0%, #1F2328 60%, #171A1E 100%);}
+  .heroi-brasao svg{width:52%;height:auto;}
+  .heroi-faixa{position:absolute;left:0;bottom:14px;background:var(--red);color:#fff;font-weight:700;font-size:13px;
+    padding:6px 14px 6px 12px;border-radius:0 999px 999px 0;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:92%;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .heroi-faixa + .heroi-faixa{bottom:48px;background:#fff;color:var(--red);}
+  .heroi-corpo{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;}
+  .heroi-nome{font-family:var(--display);font-weight:700;font-size:17px;line-height:1.2;margin:0;}
+  .heroi-msg{margin:0;font-size:14px;line-height:1.5;color:#3C434A;white-space:pre-line;word-break:break-word;}
+  .heroi-msg::before{content:"\201C";font-family:var(--display);font-weight:700;color:var(--red);font-size:22px;line-height:0;vertical-align:-6px;margin-right:2px;}
+  .heroi-msg.vazia{color:#A3ABB3;}
+  .card{background:var(--panel);border-radius:20px;box-shadow:var(--shadow);padding:24px;}
+  .field{margin-bottom:20px;display:flex;flex-direction:column;gap:8px;}
+  .field > label, .label{font-size:14.5px;font-weight:700;}
+  .hint{font-size:14px;color:var(--gray);margin:0;}
+  textarea{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:16px/1.5 var(--body);color:var(--ink);width:100%;resize:vertical;min-height:120px;}
+  textarea:focus{border-color:var(--ink);outline:none;}
+  .contador{font-size:12.5px;color:var(--gray);text-align:right;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:600 15px var(--body);border-radius:999px;padding:11px 20px;cursor:pointer;
+    border:1.5px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;}
+  .btn:hover{border-color:var(--ink);}
+  .btn.primary{background:var(--red);border-color:var(--red);color:#fff;width:100%;padding:14px;font-size:16px;}
+  .btn.primary:hover{background:var(--red-b);border-color:var(--red-b);}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  label.btn:focus-within, .btn:focus-visible, textarea:focus-visible, input:focus-visible{outline:3px solid rgba(200,16,10,.35);outline-offset:2px;}
+  .foto-acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .check{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;cursor:pointer;margin-bottom:20px;}
+  .check input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--red);}
+  .box{border-radius:12px;padding:12px 14px;font-size:14.5px;margin-top:14px;}
+  .box.warn{background:var(--warn-dim);color:#6E4608;}
+  .box.ok{background:var(--ok-dim);color:#165A34;}
+  .feito{text-align:center;padding:36px 24px;}
+  .feito svg{width:72px;height:auto;margin-bottom:10px;}
+  .feito h2{font-family:var(--display);font-weight:700;font-size:26px;margin:0 0 6px;letter-spacing:-.01em;}
+  .feito p{color:var(--gray);margin:0 auto;max-width:44ch;}
+  [hidden]{display:none!important;}
+</style>
+</head>
+<body>
+<header><img src="/logo-tribo.png" alt="Tribo Chivunk" width="130" height="26"></header>
+<main>
+  <div id="carregando" class="card"><p class="hint">Abrindo seu link...</p></div>
+
+  <div id="invalido" class="card" hidden>
+    <h1 style="font-size:28px;">Este link não vale mais</h1>
+    <p class="hint" id="invalido-msg">Peça um link novo para a equipe da Mentoria.</p>
+  </div>
+
+  <div id="tela" hidden>
+    <h1 id="titulo">Parabéns!</h1>
+    <p class="lead" id="lead"></p>
+    <div class="grid">
+      <div class="preview">
+        <p class="preview-label">Sua placa vai ficar assim</p>
+        <article class="heroi" id="placa"></article>
+      </div>
+      <div class="card" id="form-card">
+        <div class="field">
+          <span class="label">Sua foto</span>
+          <p class="hint">De rosto, com boa luz. Pode ser de farda, de formatura ou do dia do resultado. Se preferir não mandar, sua placa fica com o brasão.</p>
+          <div class="foto-acoes">
+            <label class="btn" style="cursor:pointer;">Escolher foto<input type="file" id="foto" accept="image/*" hidden></label>
+            <button type="button" class="btn" id="foto-x" hidden>Tirar a foto</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="msg">Sua mensagem para a Tribo</label>
+          <p class="hint">O que você diria para quem está estudando agora?</p>
+          <textarea id="msg" maxlength="280" placeholder="Escreva em poucas linhas."></textarea>
+          <div class="contador" id="cont">0 de 280</div>
+        </div>
+        <label class="check"><input type="checkbox" id="autorizo"><span>Autorizo que meu nome, minha foto e minha mensagem apareçam na Galeria dos Heróis do Quadro de Cangas e no site da Mentoria Chivunk.</span></label>
+        <button class="btn primary" id="enviar">Enviar para a Galeria</button>
+        <div id="feedback"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="feito" class="card feito" hidden>
+    <svg viewBox="0 0 100 118" aria-hidden="true"><path d="M50 4 92 18v38c0 30-19 48-42 58C27 104 8 86 8 56V18z" fill="#1F2328" stroke="#C8100A" stroke-width="4"/><path d="M32 60l12 12 24-26" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h2>Recebemos!</h2>
+    <p>Sua placa entra na Galeria dos Heróis assim que a equipe conferir. Se quiser trocar a foto ou a mensagem, é só abrir este link de novo.</p>
+  </div>
+</main>
+<script>
+(function(){
+  var token = decodeURIComponent(location.pathname.split("/").pop() || "");
+  var heroi = null, fotoNova = null, semFoto = false;
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function iniciais(nome){
+    var p = String(nome || "").trim().split(/\s+/).filter(function(w){ return w && ["da","de","do","dos","das","e"].indexOf(w.toLowerCase()) < 0; });
+    if(!p.length) return "";
+    return (p[0][0] + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
+  }
+  function brasao(nome){
+    var ini = esc(iniciais(nome));
+    return '<svg viewBox="0 0 100 118" aria-hidden="true"><path d="M50 4 92 18v38c0 30-19 48-42 58C27 104 8 86 8 56V18z" fill="#262B31" stroke="#C8100A" stroke-width="4"/><path d="M50 13 83 24v32c0 24-15 39-33 48C32 95 17 80 17 56V24z" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1.5"/><text x="50" y="' + (ini.length > 1 ? 70 : 71) + '" text-anchor="middle" font-family="Bricolage Grotesque, Figtree, sans-serif" font-weight="700" font-size="' + (ini.length > 1 ? 34 : 40) + '" fill="#fff" letter-spacing="1">' + ini + '</text></svg>';
+  }
+  function concTexto(c){ return [c.nome, c.ano].filter(Boolean).join(" "); }
+  function primeiro(nome){ var f = String(nome || "").trim().split(/\s+/)[0] || ""; return f.charAt(0).toUpperCase() + f.slice(1).toLowerCase(); }
+  function pintar(){
+    var msg = $("msg").value.trim();
+    var faixas = (heroi.concursos || []).slice().sort(function(a, b){ return (Number(b.ano) || 0) - (Number(a.ano) || 0); }).slice(0, 2).map(function(c){ return '<div class="heroi-faixa">' + esc(concTexto(c)) + '</div>'; }).join("");
+    var src = fotoNova || heroi.fotoUrl;
+    var foto = src ? '<img src="' + esc(src) + '" alt="Sua foto">' : '<div class="heroi-brasao">' + brasao(heroi.nome) + '</div>';
+    $("placa").innerHTML = '<div class="heroi-foto">' + foto + faixas + '</div><div class="heroi-corpo"><h3 class="heroi-nome">' + esc(heroi.nome) + '</h3>'
+      + '<p class="heroi-msg' + (msg ? '' : ' vazia') + '">' + esc(msg || "Sua mensagem aparece aqui.") + '</p></div>';
+  }
+  function prepararFoto(file){
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function(){
+        var max = 900, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        var w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+        var c = document.createElement("canvas"); c.width = w; c.height = h;
+        var ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        var q = 0.84, out = c.toDataURL("image/jpeg", q);
+        while(out.length > 650000 && q > 0.5){ q -= 0.08; out = c.toDataURL("image/jpeg", q); }
+        resolve(out);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("Não consegui abrir essa imagem. Tente uma foto em JPG ou PNG.")); };
+      img.src = url;
+    });
+  }
+  function aviso(txt, tipo){ $("feedback").innerHTML = txt ? '<div class="box ' + (tipo || "warn") + '">' + esc(txt) + '</div>' : ""; }
+
+  fetch("/api/heroi?t=" + encodeURIComponent(token), { cache: "no-store" }).then(function(r){ return r.json().then(function(j){ return { s: r.status, j: j }; }); })
+  .then(function(res){
+    $("carregando").hidden = true;
+    if(!res.j.ok){ $("invalido").hidden = false; return; }
+    heroi = res.j.heroi;
+    $("titulo").textContent = "Parabéns, " + primeiro(heroi.nome) + "!";
+    var conc = (heroi.concursos || []).map(concTexto).join(" e ");
+    $("lead").innerHTML = "Sua aprovação" + (conc ? " no <b>" + esc(conc) + "</b>" : "") + " vai para a Galeria dos Heróis da Tribo Chivunk. Mande uma foto e uma mensagem para quem ainda está estudando.";
+    $("msg").value = heroi.mensagem || "";
+    $("cont").textContent = $("msg").value.length + " de 280";
+    if(heroi.enviadoEm) aviso("Você já enviou em " + new Date(heroi.enviadoEm).toLocaleDateString("pt-BR") + ". Se mandar de novo, o novo envio substitui o anterior.", "ok");
+    $("tela").hidden = false;
+    pintar();
+  }).catch(function(){
+    $("carregando").hidden = true; $("invalido").hidden = false;
+    $("invalido-msg").textContent = "Não consegui abrir agora. Verifique a internet e tente de novo.";
+  });
+
+  $("msg").addEventListener("input", function(){ $("cont").textContent = $("msg").value.length + " de 280"; pintar(); });
+  $("foto").addEventListener("change", function(e){
+    var f = e.target.files[0]; if(!f) return;
+    aviso("");
+    prepararFoto(f).then(function(d){ fotoNova = d; $("foto-x").hidden = false; pintar(); }).catch(function(err){ aviso(err.message); });
+  });
+  $("foto-x").addEventListener("click", function(){ fotoNova = null; $("foto").value = ""; $("foto-x").hidden = true; pintar(); });
+  $("enviar").addEventListener("click", function(){
+    var msg = $("msg").value.trim();
+    if(msg.length < 10){ aviso("Escreva sua mensagem para a Tribo (pelo menos uma frase)."); $("msg").focus(); return; }
+    if(!$("autorizo").checked){ aviso("Marque a autorização para sua placa poder aparecer na Galeria."); return; }
+    var btn = $("enviar"); btn.disabled = true; aviso("Enviando...", "ok");
+    fetch("/api/heroi", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ t: token, mensagem: msg, autorizo: true, foto: fotoNova || null }) })
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      btn.disabled = false;
+      if(!j.ok){ aviso(j.erro || "Não deu para enviar agora. Tente de novo."); return; }
+      $("tela").hidden = true; $("feito").hidden = false; window.scrollTo({ top: 0 });
+    }).catch(function(){ btn.disabled = false; aviso("Não deu para enviar agora. Verifique a internet e tente de novo."); });
+  });
+})();
+</script>
+</body>
+</html>

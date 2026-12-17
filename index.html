@@ -353,6 +353,92 @@
   .code-row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
   @media (max-width:560px){ .code-row{grid-template-columns:1fr auto;} .code-row .acts{grid-column:1 / -1;justify-content:flex-start;} }
   @media (max-width:720px){ .sair-btn{padding:6px 10px;font-size:12px;} }
+
+  /* ===== Galeria dos Heróis ===== */
+  .gate{max-width:none;}
+  .gate > .form-card{max-width:440px;margin:0 auto;}
+  .galeria-entrada{margin:44px 0 0;}
+  .galeria-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px;}
+  .galeria-head h2{font-family:var(--display);font-weight:700;font-size:clamp(22px,4vw,28px);letter-spacing:-.02em;line-height:1.1;margin:0;}
+  .galeria-head p{margin:4px 0 0;color:var(--gray);font-size:14.5px;}
+  .galeria-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(196px,214px);gap:14px;overflow-x:auto;
+    scroll-snap-type:x mandatory;padding:4px 2px 14px;margin:0 -2px;scrollbar-width:thin;}
+  .galeria-strip > *{scroll-snap-align:start;}
+  .galeria-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;}
+  @media (min-width:721px){
+    .galeria-strip{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));overflow:visible;margin:0;padding:0;}
+  }
+  @media (max-width:560px){
+    .galeria-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+    .galeria-grid .heroi-corpo{padding:10px 11px 12px;gap:4px;}
+    .galeria-grid .heroi-nome{font-size:15px;}
+    .galeria-grid .heroi-msg{font-size:13px;}
+    .galeria-grid .heroi-faixa{font-size:11.5px;padding:5px 10px 5px 9px;bottom:10px;}
+    .galeria-grid .heroi-faixa + .heroi-faixa{bottom:38px;}
+    .galeria-grid .heroi-canga{font-size:12px;}
+    .galeria-grid .heroi-vaga{padding:18px 10px;}
+    .galeria-grid .heroi-vaga b{font-size:16px;}
+  }
+  label.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:var(--body);font-weight:600;font-size:14px;
+    border-radius:999px;padding:10px 18px;cursor:pointer;border:1.5px solid var(--line);background:#fff;color:var(--white);}
+  label.btn.small{padding:7px 14px;font-size:13px;}
+  label.btn:hover{border-color:var(--white);}
+  label.btn:focus-within{outline:3px solid rgba(200,16,10,.35);outline-offset:2px;}
+  .heroi{background:var(--panel);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;position:relative;}
+  .heroi-foto{position:relative;aspect-ratio:4/5;background:#1F2328;overflow:hidden;}
+  .heroi-foto img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;display:block;}
+  .heroi-brasao{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(120% 80% at 50% 30%, #2C3238 0%, #1F2328 60%, #171A1E 100%);}
+  .heroi-brasao svg{width:52%;height:auto;overflow:visible;}
+  .heroi-faixa{position:absolute;left:0;bottom:14px;background:var(--red);color:#fff;font-weight:700;font-size:13px;
+    letter-spacing:.01em;padding:6px 14px 6px 12px;border-radius:0 999px 999px 0;box-shadow:0 4px 14px rgba(0,0,0,.25);
+    max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .heroi-faixa + .heroi-faixa{bottom:48px;background:#fff;color:var(--red);}
+  .heroi-corpo{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1;}
+  .heroi-nome{font-family:var(--display);font-weight:700;font-size:17px;line-height:1.2;letter-spacing:-.01em;margin:0;}
+  .heroi-msg{margin:0;font-size:14px;line-height:1.5;color:#3C434A;}
+  .heroi-msg::before{content:"\201C";font-family:var(--display);font-weight:700;color:var(--red);font-size:22px;line-height:0;vertical-align:-6px;margin-right:2px;}
+  .heroi-canga{margin-top:auto;padding-top:6px;font-size:12.5px;color:var(--gray);}
+  .heroi-vaga{border:2px dashed #C6CCD2;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;gap:10px;padding:26px 18px;min-height:100%;color:var(--gray);background:transparent;}
+  .heroi-vaga svg{width:64px;height:auto;}
+  .heroi-vaga b{font-family:var(--display);font-size:19px;color:var(--white);line-height:1.2;display:block;}
+  .heroi-vaga span{font-size:14px;}
+  .galeria-filtros{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;}
+  #view-galeria .page-intro p{max-width:56ch;}
+  .novo-heroi{display:grid;grid-template-columns:92px 1fr;gap:16px;align-items:center;background:var(--panel);
+    border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:14px;margin-top:14px;overflow:hidden;}
+  .novo-heroi .heroi-foto{aspect-ratio:4/5;border-radius:12px;}
+  .novo-heroi .heroi-brasao svg{width:66%;}
+  .novo-heroi .eyebrow{font-size:13px;color:var(--red);font-weight:700;}
+  .novo-heroi .nm{font-family:var(--display);font-weight:700;font-size:18px;line-height:1.2;}
+  .novo-heroi .cc{font-size:13.5px;color:var(--gray);}
+  .novo-heroi .mm{font-size:14px;color:#3C434A;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .novo-heroi button{margin-top:8px;}
+  .heroi-row{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);}
+  .heroi-row:first-child{border-top:0;}
+  .heroi-row .th{width:48px;aspect-ratio:4/5;border-radius:8px;overflow:hidden;position:relative;background:#1F2328;}
+  .heroi-row .th img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;}
+  .heroi-row .th .heroi-brasao svg{width:74%;}
+  .heroi-row .nm{font-weight:700;font-size:14.5px;line-height:1.3;}
+  .heroi-row .meta{font-size:12.5px;color:var(--gray);}
+  .heroi-row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+  .pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:1px;}
+  .pill.pub{background:var(--ok-dim);color:#165A34;} .pill.ras{background:var(--panel-raised);color:var(--gray);} .pill.env{background:var(--warn-dim);color:#6E4608;}
+  @media (max-width:560px){ .heroi-row{grid-template-columns:48px 1fr;} .heroi-row .acts{grid-column:1 / -1;justify-content:flex-start;} }
+  .conc-row{display:grid;grid-template-columns:1.4fr 1fr 90px auto;gap:8px;margin-bottom:8px;align-items:center;}
+  .conc-row input, .conc-row select{padding:10px 12px;font-size:15px;}
+  @media (max-width:520px){ .conc-row{grid-template-columns:1fr 90px auto;} .conc-row .conc-outro{grid-column:1 / -1;order:5;} }
+  .foto-pick{display:flex;gap:14px;align-items:center;}
+  .foto-pick .th{width:72px;aspect-ratio:4/5;border-radius:10px;overflow:hidden;position:relative;background:#1F2328;flex:none;}
+  .foto-pick .th img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;}
+  .foto-pick .th .heroi-brasao svg{width:70%;}
+  .check-line{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;cursor:pointer;}
+  .check-line input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--red);}
+  .contador{font-size:12.5px;color:var(--gray);text-align:right;}
+  .envio-box{background:var(--panel-raised);border-radius:var(--radius);padding:14px;display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:start;}
+  .envio-box .th{aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:#1F2328;position:relative;}
+  .envio-box .th img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;}
 </style>
 </head>
 <body>
@@ -363,6 +449,7 @@
       <button class="tab-btn active" data-view="painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-6 3-10 7-10s7 4 7 10"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="19" r="1.6"/></svg><span>Painel</span></button>
       <button class="tab-btn" data-view="checkin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg><span>Check-in</span></button>
       <button class="tab-btn" data-view="simulados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6M9 10h6M9 14h6M9 18h3"/></svg><span>Simulados</span></button>
+      <button class="tab-btn" data-view="galeria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.6v5.6c0 4.4-2.9 7.7-7 9.8-4.1-2.1-7-5.4-7-9.8V5.6z"/><path d="M12 8.3l1.15 2.35 2.6.38-1.88 1.83.44 2.58L12 14.2l-2.31 1.24.44-2.58-1.88-1.83 2.6-.38z"/></svg><span>Galeria</span></button>
       <button class="tab-btn" data-view="gestao" id="gestao-tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Gestão</span></button>
     </nav>
     <button type="button" class="sair-btn" id="sair-btn">Sair</button>
@@ -400,6 +487,15 @@
       <div id="gate-erro-gestao" style="margin-top:12px;"></div>
       <button type="button" class="alt-link" id="gate-ir-aluno">Sou aluno</button>
     </div>
+    <section class="galeria-entrada" id="galeria-entrada" hidden>
+      <div class="galeria-head">
+        <div>
+          <h2>Galeria dos Heróis</h2>
+          <p>Estudaram nas cangas da Tribo e foram aprovados.</p>
+        </div>
+      </div>
+      <div class="galeria-strip" id="galeria-entrada-lista"></div>
+    </section>
   </div>
 
   <section id="view-painel" class="view active">
@@ -414,6 +510,7 @@
       <input type="text" id="my-canga-search" list="student-list" placeholder="Comece a digitar seu nome" autocomplete="off" aria-label="Seu nome">
     </div>
     <div id="my-canga-result"></div>
+    <div id="novo-heroi"></div>
 
     <div id="champion-box"></div>
 
@@ -505,6 +602,15 @@
     </div>
   </section>
 
+  <section id="view-galeria" class="view">
+    <div class="page-intro">
+      <h1>Galeria dos Heróis</h1>
+      <p>Quem estudou nas cangas da Tribo e foi aprovado. Cada placa aqui começou com uma dupla registrando horas, semana após semana.</p>
+    </div>
+    <div class="galeria-filtros" id="galeria-filtros"></div>
+    <div class="galeria-grid" id="galeria-grid"></div>
+  </section>
+
   <section id="view-gestao" class="view">
     <h2 class="section-title" style="margin-top:6px;"><span class="bar"></span>Visão da semana</h2>
     <div class="gauge-wrap" id="painel-gauge"></div>
@@ -530,6 +636,15 @@
       </div>
       <div id="codes-feedback" style="margin-top:12px;"></div>
       <div id="codes-list"></div>
+    </div>
+
+    <div class="form-card" style="max-width:none;margin-bottom:24px;" id="gestao-galeria">
+      <h2>Galeria dos Heróis</h2>
+      <p class="hint">Aprovados aparecem na tela de entrada do Quadro e na página da Mentoria no blog. Cada um recebe um link pessoal para mandar foto e mensagem; você confere antes de ir ao ar. Para tirar um aluno ativo de uma canga e levar para a Galeria, use o botão Aprovado no cartão da canga.</p>
+      <div class="btn-row" style="margin-top:0;margin-bottom:10px;">
+        <button class="btn primary" id="heroi-novo">Adicionar herói</button>
+      </div>
+      <div id="herois-lista"></div>
     </div>
 
     <h2 class="section-title"><span class="bar"></span>Horas acumuladas desde o início</h2>
@@ -810,6 +925,392 @@ async function mutateAndPersist(mutator){
     }
   }
   return false;
+}
+
+
+/* ===== Galeria dos Heróis ===== */
+let GALERIA = [];
+let galeriaFiltro = "todos";
+const CONCURSOS_PADRAO = ["CFP CBMSC", "CFO CBMSC"];
+function escHTML(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function iniciaisHeroi(nome){
+  const p = String(nome || "").trim().split(/\s+/).filter(w => w && !["da","de","do","dos","das","e"].includes(w.toLowerCase()));
+  if(!p.length) return "";
+  return (p[0][0] + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
+}
+function brasaoSVG(nome){
+  const ini = escHTML(iniciaisHeroi(nome));
+  return `<svg viewBox="0 0 100 118" aria-hidden="true"><path d="M50 4 92 18v38c0 30-19 48-42 58C27 104 8 86 8 56V18z" fill="#262B31" stroke="#C8100A" stroke-width="4"/><path d="M50 13 83 24v32c0 24-15 39-33 48C32 95 17 80 17 56V24z" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1.5"/><text x="50" y="${ini.length > 1 ? 70 : 71}" text-anchor="middle" font-family="Bricolage Grotesque, Figtree, sans-serif" font-weight="700" font-size="${ini.length > 1 ? 34 : 40}" fill="#fff" letter-spacing="1">${ini}</text></svg>`;
+}
+function fotoHeroiHTML(h, fotoUrl){
+  const url = fotoUrl !== undefined ? fotoUrl : h.foto;
+  return url
+    ? `<img src="${escHTML(url)}" alt="Foto de ${escHTML(h.nome)}" loading="lazy">`
+    : `<div class="heroi-brasao">${brasaoSVG(h.nome)}</div>`;
+}
+function concursoTexto(c){ return [c.nome, c.ano].filter(Boolean).join(" "); }
+function heroiCardHTML(h){
+  const faixas = (h.concursos || []).slice().sort((a, b) => (Number(b.ano) || 0) - (Number(a.ano) || 0)).slice(0, 2).map(c => `<div class="heroi-faixa">${escHTML(concursoTexto(c))}</div>`).join("");
+  return `<article class="heroi">
+    <div class="heroi-foto">${fotoHeroiHTML(h)}${faixas}</div>
+    <div class="heroi-corpo">
+      <h3 class="heroi-nome">${escHTML(h.nome)}</h3>
+      ${h.mensagem ? `<p class="heroi-msg">${escHTML(h.mensagem)}</p>` : ""}
+      ${h.canga ? `<div class="heroi-canga">Estudou na ${escHTML(h.canga)}</div>` : ""}
+    </div>
+  </article>`;
+}
+function vagaHTML(){
+  return `<div class="heroi-vaga">
+    <svg viewBox="0 0 100 118" aria-hidden="true"><path d="M50 4 92 18v38c0 30-19 48-42 58C27 104 8 86 8 56V18z" fill="none" stroke="#C6CCD2" stroke-width="4" stroke-dasharray="9 7"/><path d="M50 40v34M33 57h34" stroke="#C8100A" stroke-width="5" stroke-linecap="round"/></svg>
+    <b>Este lugar é seu.</b><span>Próximo aprovado: você.</span>
+  </div>`;
+}
+async function carregarGaleria(){
+  try{
+    const r = await fetch("/api/galeria", { cache: "no-store" });
+    const j = await r.json();
+    GALERIA = (j && j.ok && Array.isArray(j.herois)) ? j.herois : [];
+  }catch(e){ GALERIA = []; }
+  renderGaleriaEntrada();
+  renderNovoHeroi();
+  if(document.getElementById("view-galeria").classList.contains("active")) renderGaleriaView();
+}
+function renderGaleriaEntrada(){
+  const sec = document.getElementById("galeria-entrada");
+  if(!GALERIA.length){ sec.hidden = true; return; }
+  sec.hidden = false;
+  document.getElementById("galeria-entrada-lista").innerHTML = GALERIA.map(heroiCardHTML).join("") + vagaHTML();
+}
+function renderNovoHeroi(){
+  const box = document.getElementById("novo-heroi");
+  if(!box) return;
+  const h = GALERIA.find(x => x.novo);
+  if(!h){ box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="novo-heroi">
+    <div class="heroi-foto">${fotoHeroiHTML(h)}</div>
+    <div>
+      <div class="eyebrow">Novo na Galeria dos Heróis</div>
+      <div class="nm">${escHTML(h.nome)}</div>
+      <div class="cc">${escHTML((h.concursos || []).map(concursoTexto).join(" e "))}</div>
+      ${h.mensagem ? `<div class="mm">${escHTML(h.mensagem)}</div>` : ""}
+      <button class="btn small" data-go-galeria>Ver a Galeria</button>
+    </div>
+  </div>`;
+}
+function galeriaGrupo(h){
+  const nomes = (h.concursos || []).map(c => String(c.nome || ""));
+  if(nomes.some(n => /^CFO\b/i.test(n))) return "CFO";
+  if(nomes.some(n => /^CFP\b/i.test(n))) return "CFP";
+  return "OUTRO";
+}
+function renderGaleriaView(){
+  const grupos = { CFP: 0, CFO: 0, OUTRO: 0 };
+  GALERIA.forEach(h => (h.concursos || []).forEach(c => {
+    const n = String(c.nome || "");
+    if(/^CFO\b/i.test(n)) grupos.CFO++; else if(/^CFP\b/i.test(n)) grupos.CFP++; else grupos.OUTRO++;
+  }));
+  const ops = [["todos", "Todos"]];
+  if(grupos.CFP) ops.push(["CFP", "CFP"]);
+  if(grupos.CFO) ops.push(["CFO", "CFO"]);
+  if(grupos.OUTRO) ops.push(["OUTRO", "Outros concursos"]);
+  if(!ops.some(o => o[0] === galeriaFiltro)) galeriaFiltro = "todos";
+  document.getElementById("galeria-filtros").innerHTML = ops.length > 2
+    ? ops.map(o => `<button class="filter-chip${o[0] === galeriaFiltro ? " active" : ""}" data-gal="${o[0]}">${o[1]}</button>`).join("")
+    : "";
+  const lista = GALERIA.filter(h => galeriaFiltro === "todos" || (h.concursos || []).some(c => {
+    const n = String(c.nome || "");
+    if(galeriaFiltro === "CFO") return /^CFO\b/i.test(n);
+    if(galeriaFiltro === "CFP") return /^CFP\b/i.test(n);
+    return !/^CF[OP]\b/i.test(n);
+  }));
+  document.getElementById("galeria-grid").innerHTML = lista.map(heroiCardHTML).join("") + vagaHTML();
+}
+
+/* ----- Gestão da Galeria ----- */
+function novoIdHeroi(){ return "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function heroiStatus(h){
+  if(h.envio) return '<span class="pill env">Envio novo para conferir</span>';
+  return h.publicado ? '<span class="pill pub">Na Galeria</span>' : '<span class="pill ras">Rascunho</span>';
+}
+function heroisOrdenados(){
+  const ano = (h) => Math.max(0, ...((h.concursos || []).map(c => Number(c.ano) || 0)));
+  return (DATA.herois || []).slice().sort((a, b) => (!!b.envio - !!a.envio) || (!!a.publicado - !!b.publicado) || (ano(b) - ano(a)) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+}
+function fotoPublicaUrl(h){ return h.publicado && h.foto && h.foto.v ? `/galeria/foto/${encodeURIComponent(h.id)}.jpg?v=${h.foto.v}` : null; }
+function renderHeroisGestao(){
+  const el = document.getElementById("herois-lista");
+  if(!el || !DATA) return;
+  const lista = heroisOrdenados();
+  if(!lista.length){ el.innerHTML = '<div class="empty-state">Nenhum herói cadastrado ainda.</div>'; return; }
+  el.innerHTML = lista.map(h => `<div class="heroi-row">
+    <div class="th">${fotoHeroiHTML(h, fotoPublicaUrl(h))}</div>
+    <div><div class="nm">${escHTML(h.nome)} ${heroiStatus(h)}</div>
+      <div class="meta">${escHTML((h.concursos || []).map(concursoTexto).join(", ") || "sem concurso")}${h.canga ? " · " + escHTML(h.canga) : ""}${h.foto ? "" : " · sem foto"}${h.mensagem ? "" : " · sem mensagem"}</div></div>
+    <div class="acts">
+      ${h.envio ? `<button class="btn small primary" data-heroi-envio="${h.id}">Conferir envio</button>` : ""}
+      <button class="btn small" data-heroi-editar="${h.id}">Editar</button>
+      <button class="btn small wa" data-heroi-link="${h.id}">Link do aprovado</button>
+    </div>
+  </div>`).join("");
+}
+
+/* foto: reduz no aparelho, sem metadados, em JPEG */
+function prepararFoto(file){
+  return new Promise((resolve, reject) => {
+    if(!file || !/^image\//.test(file.type || "image/")) return reject(new Error("Escolha uma imagem."));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const max = 900;
+      const esc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * esc), h = Math.round(img.naturalHeight * esc);
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      let q = 0.84, out = c.toDataURL("image/jpeg", q);
+      while(out.length > 650000 && q > 0.5){ q -= 0.08; out = c.toDataURL("image/jpeg", q); }
+      resolve(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Não consegui abrir essa imagem. Tente uma foto em JPG ou PNG.")); };
+    img.src = url;
+  });
+}
+
+function concursoRowHTML(c){
+  const nome = c && c.nome ? c.nome : "CFP CBMSC";
+  const padrao = CONCURSOS_PADRAO.includes(nome);
+  return `<div class="conc-row">
+    <select class="conc-sel"><option${nome === "CFP CBMSC" ? " selected" : ""}>CFP CBMSC</option><option${nome === "CFO CBMSC" ? " selected" : ""}>CFO CBMSC</option><option value="outro"${padrao ? "" : " selected"}>Outro concurso</option></select>
+    <input type="text" class="conc-outro" placeholder="Qual concurso" value="${padrao ? "" : escHTML(nome)}" style="${padrao ? "visibility:hidden" : ""}">
+    <input type="number" class="conc-ano" placeholder="Ano" min="1990" max="2100" value="${c && c.ano ? c.ano : new Date().getFullYear()}">
+    <button type="button" class="btn small danger conc-x" aria-label="Tirar este concurso">&times;</button>
+  </div>`;
+}
+function lerConcursos(box){
+  return [...box.querySelectorAll(".conc-row")].map(r => {
+    const sel = r.querySelector(".conc-sel").value;
+    const nome = sel === "outro" ? r.querySelector(".conc-outro").value.trim() : sel;
+    const ano = parseInt(r.querySelector(".conc-ano").value, 10);
+    return { nome, ano: ano >= 1990 && ano <= 2100 ? ano : null };
+  }).filter(c => c.nome);
+}
+function wireConcursos(box){
+  box.addEventListener("change", (e) => {
+    if(e.target.classList.contains("conc-sel")){
+      const outro = e.target.closest(".conc-row").querySelector(".conc-outro");
+      outro.style.visibility = e.target.value === "outro" ? "visible" : "hidden";
+      if(e.target.value === "outro") outro.focus();
+    }
+  });
+  box.addEventListener("click", (e) => {
+    const x = e.target.closest(".conc-x");
+    if(x && box.querySelectorAll(".conc-row").length > 1) x.closest(".conc-row").remove();
+  });
+}
+
+async function openHeroiModal(id){
+  const h = id ? (DATA.herois || []).find(x => x.id === id) : null;
+  const titulo = h ? "Editar herói" : "Adicionar herói";
+  document.getElementById("modal-title").textContent = titulo;
+  const concs = h && h.concursos && h.concursos.length ? h.concursos : [{ nome: "CFP CBMSC", ano: new Date().getFullYear() }];
+  document.getElementById("modal-body").innerHTML = `
+    <div class="field"><label for="hm-nome">Nome como vai aparecer</label><input type="text" id="hm-nome" maxlength="80" value="${escHTML(h ? h.nome : "")}"></div>
+    <div class="field"><label>Aprovação</label><div id="hm-concs">${concs.map(concursoRowHTML).join("")}</div>
+      <button type="button" class="btn small" id="hm-conc-add" style="align-self:flex-start;">+ Outra aprovação</button></div>
+    <div class="field-row">
+      <div class="field"><label for="hm-canga">Canga (opcional)</label><input type="text" id="hm-canga" maxlength="30" placeholder="CANGA 07" value="${escHTML(h ? h.canga || "" : "")}"></div>
+      <div class="field"><label for="hm-wa">WhatsApp (para mandar o link)</label><input type="tel" id="hm-wa" value="${escHTML(h ? h.whatsapp || "" : "")}"></div>
+    </div>
+    <div class="field"><label for="hm-msg">Mensagem para a Tribo</label><textarea id="hm-msg" rows="4" maxlength="280">${escHTML(h ? h.mensagem || "" : "")}</textarea><div class="contador" id="hm-cont"></div></div>
+    <div class="field"><label>Foto (opcional)</label>
+      <div class="foto-pick"><div class="th" id="hm-th"></div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start;">
+          <label class="btn small" style="cursor:pointer;">Escolher foto<input type="file" id="hm-foto" accept="image/*" hidden></label>
+          <button type="button" class="btn small danger" id="hm-foto-x"${h && h.foto ? "" : " hidden"}>Tirar a foto</button>
+        </div></div></div>
+    <label class="check-line" style="margin-bottom:18px;"><input type="checkbox" id="hm-pub"${!h || h.publicado ? " checked" : ""}><span>Mostrar na Galeria. Publique só com a autorização da pessoa.</span></label>
+    <div class="btn-row" style="margin-top:0;">
+      <button class="btn primary" id="hm-save">Salvar</button>
+      ${h ? '<button class="btn danger" id="hm-del">Apagar herói</button>' : ""}
+    </div>
+    <div id="hm-feedback" style="margin-top:12px;"></div>`;
+  const modal = document.getElementById("modal");
+  modal.classList.add("open"); modal.dataset.mode = "heroi";
+  const concBox = document.getElementById("hm-concs");
+  wireConcursos(concBox);
+  document.getElementById("hm-conc-add").addEventListener("click", () => concBox.insertAdjacentHTML("beforeend", concursoRowHTML({ nome: "CFO CBMSC", ano: new Date().getFullYear() })));
+  const msg = document.getElementById("hm-msg"), cont = document.getElementById("hm-cont");
+  const conta = () => { cont.textContent = msg.value.length + " de 280"; };
+  msg.addEventListener("input", conta); conta();
+  let fotoNova = null, removerFoto = false;
+  const th = document.getElementById("hm-th");
+  const pintar = (url) => { th.innerHTML = fotoHeroiHTML({ nome: document.getElementById("hm-nome").value || (h && h.nome) || "" }, url || null); };
+  pintar(null);
+  if(h && h.foto){
+    api("/api/gestao/heroi/fotos?id=" + encodeURIComponent(h.id)).then(r => { if(r.ok && r.publicada && !fotoNova && !removerFoto) pintar(r.publicada); }).catch(() => {});
+  }
+  document.getElementById("hm-nome").addEventListener("input", () => { if(!fotoNova && !(h && h.foto && !removerFoto)) pintar(null); });
+  document.getElementById("hm-foto").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; if(!f) return;
+    try{ fotoNova = await prepararFoto(f); removerFoto = false; pintar(fotoNova); document.getElementById("hm-foto-x").hidden = false; }
+    catch(err){ document.getElementById("hm-feedback").innerHTML = `<div class="warn-box">${err.message}</div>`; }
+  });
+  document.getElementById("hm-foto-x").addEventListener("click", () => { fotoNova = null; removerFoto = true; pintar(null); document.getElementById("hm-foto-x").hidden = true; });
+  document.getElementById("hm-save").addEventListener("click", async () => {
+    const fb = document.getElementById("hm-feedback");
+    const nome = document.getElementById("hm-nome").value.trim().replace(/\s+/g, " ");
+    const concursos = lerConcursos(concBox);
+    if(!nome){ fb.innerHTML = '<div class="warn-box">Escreva o nome.</div>'; return; }
+    if(!concursos.length){ fb.innerHTML = '<div class="warn-box">Informe pelo menos uma aprovação.</div>'; return; }
+    const btn = document.getElementById("hm-save"); btn.disabled = true;
+    fb.innerHTML = '<div class="warn-box">Salvando...</div>';
+    const hid = h ? h.id : novoIdHeroi();
+    const publicar = document.getElementById("hm-pub").checked;
+    const salvo = await mutateAndPersist(async (w) => {
+      if(!Array.isArray(w.herois)) w.herois = [];
+      let alvo = w.herois.find(x => x.id === hid);
+      if(!alvo){ alvo = { id: hid, criadoEm: new Date().toISOString(), foto: null, envio: null }; w.herois.push(alvo); }
+      alvo.nome = nome;
+      alvo.concursos = concursos;
+      alvo.canga = document.getElementById("hm-canga").value.trim() || null;
+      alvo.whatsapp = document.getElementById("hm-wa").value.trim();
+      alvo.mensagem = msg.value.trim().slice(0, 280);
+      if(publicar && !alvo.publicado) alvo.publicadoEm = new Date().toISOString();
+      alvo.publicado = publicar;
+      if(publicar) alvo.autorizado = true;
+    });
+    if(!salvo){ btn.disabled = false; fb.innerHTML = '<div class="warn-box">Não deu para salvar agora. Tente de novo em alguns segundos.</div>'; return; }
+    if(fotoNova || (removerFoto && h && h.foto)){
+      try{
+        const r = await api("/api/gestao/heroi/foto", fotoNova ? { heroiId: hid, foto: fotoNova } : { heroiId: hid, remover: true });
+        if(!r.ok){ btn.disabled = false; fb.innerHTML = `<div class="warn-box">Os dados foram salvos, mas a foto não: ${escHTML(r.erro || "tente de novo")}.</div>`; return; }
+        const alvo = (DATA.herois || []).find(x => x.id === hid); if(alvo) alvo.foto = r.foto || null;
+      }catch(e){ btn.disabled = false; if(!e.semSessao) fb.innerHTML = '<div class="warn-box">Os dados foram salvos, mas a foto não. Tente de novo.</div>'; return; }
+    }
+    modal.classList.remove("open");
+    renderHeroisGestao(); carregarGaleria();
+    showToast(publicar ? "Herói salvo e na Galeria." : "Herói salvo como rascunho.");
+  });
+  const del = document.getElementById("hm-del");
+  if(del) del.addEventListener("click", async () => {
+    const ok = await showConfirm("Apagar herói?", `${h.nome} sai da Galeria e a foto é apagada. Isso não tem volta.`);
+    if(!ok) return;
+    const r = await api("/api/gestao/heroi/apagar", { heroiId: h.id }).catch(() => ({}));
+    if(r.ok){ DATA = await fetchRemoteData(); modal.classList.remove("open"); renderHeroisGestao(); carregarGaleria(); showToast("Herói apagado."); }
+    else showToast("Não deu para apagar agora.", "warn");
+  });
+}
+
+function mensagemLinkHeroi(h, url){
+  return `Parabéns pela aprovação, ${niceFirst(h.nome)}! Você vai entrar na Galeria dos Heróis da Tribo Chivunk.\n\nPor este link você manda sua foto e uma mensagem para quem ainda está estudando:\n${url}\n\nO link é só seu.`;
+}
+async function openLinkHeroiModal(id, novo){
+  const h = (DATA.herois || []).find(x => x.id === id); if(!h) return;
+  document.getElementById("modal-title").textContent = "Link de " + niceFirst(h.nome);
+  document.getElementById("modal-body").innerHTML = '<div class="warn-box">Gerando o link...</div>';
+  const modal = document.getElementById("modal"); modal.classList.add("open"); modal.dataset.mode = "heroi-link";
+  let r;
+  try{ r = await api("/api/gestao/heroi/link", { heroiId: id, novo: !!novo }); }catch(e){ if(e.semSessao) return; r = {}; }
+  if(!r.ok){ document.getElementById("modal-body").innerHTML = `<div class="warn-box">${escHTML(r.erro || "Não deu para gerar o link agora.")}</div>`; return; }
+  if(novo){ DATA = await fetchRemoteData(); }
+  const url = SITE_URL + "heroi/" + r.token;
+  const texto = mensagemLinkHeroi(h, url);
+  const wa = waLink(h.whatsapp);
+  document.getElementById("modal-body").innerHTML = `
+    <p class="hint">Pelo link, ${escHTML(niceFirst(h.nome))} manda foto e mensagem. Tudo chega aqui para você conferir antes de ir ao ar.</p>
+    <div class="copy-box" style="margin-top:0;">${escHTML(texto)}</div>
+    <div class="btn-row">
+      ${wa ? `<a class="btn wa" href="${wa}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Enviar no WhatsApp</a>` : ""}
+      <button class="btn" id="hl-copy">Copiar mensagem</button>
+      <button class="btn danger" id="hl-novo">Gerar link novo</button>
+    </div>
+    ${wa ? "" : '<p class="hint" style="margin-top:12px;">Sem WhatsApp cadastrado. Copie a mensagem ou cadastre o número em Editar.</p>'}`;
+  document.getElementById("hl-copy").addEventListener("click", async () => { const ok = await copyText(texto); showToast(ok ? "Mensagem copiada." : "Não consegui copiar.", ok ? undefined : "warn"); });
+  document.getElementById("hl-novo").addEventListener("click", async () => {
+    const ok = await showConfirm("Gerar link novo?", "O link anterior para de funcionar na hora.");
+    if(ok) openLinkHeroiModal(id, true);
+  });
+}
+
+async function openEnvioModal(id){
+  const h = (DATA.herois || []).find(x => x.id === id); if(!h || !h.envio) return;
+  document.getElementById("modal-title").textContent = "Envio de " + niceFirst(h.nome);
+  const quando = new Date(h.envio.em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  document.getElementById("modal-body").innerHTML = `
+    <p class="hint">Enviado em ${escHTML(quando)}. Com a aprovação, a foto e a mensagem vão para a placa e ela entra na Galeria.</p>
+    <div class="envio-box"><div class="th" id="ev-th">${fotoHeroiHTML(h, null)}</div>
+      <div><div style="font-weight:700;margin-bottom:6px;">${escHTML(h.nome)}</div><div class="heroi-msg">${escHTML(h.envio.mensagem)}</div>
+      <div class="card-meta" style="margin-top:8px;">${h.envio.temFoto ? "Mandou foto nova." : "Não mandou foto."} Autorizou aparecer na Galeria.</div></div></div>
+    <div class="btn-row">
+      <button class="btn primary" id="ev-ok">Aprovar e publicar</button>
+      <button class="btn danger" id="ev-x">Descartar envio</button>
+    </div>
+    <div id="ev-feedback" style="margin-top:12px;"></div>`;
+  const modal = document.getElementById("modal"); modal.classList.add("open"); modal.dataset.mode = "heroi-envio";
+  if(h.envio.temFoto){
+    api("/api/gestao/heroi/fotos?id=" + encodeURIComponent(id)).then(r => { if(r.ok && r.envio) document.getElementById("ev-th").innerHTML = fotoHeroiHTML(h, r.envio); }).catch(() => {});
+  }
+  async function decidir(acao){
+    const fb = document.getElementById("ev-feedback");
+    fb.innerHTML = '<div class="warn-box">Salvando...</div>';
+    let r = {};
+    try{ r = await api("/api/gestao/heroi/envio", { heroiId: id, acao }); }catch(e){ if(e.semSessao) return; }
+    if(!r.ok){ fb.innerHTML = `<div class="warn-box">${escHTML(r.erro || "Não deu agora. Tente de novo.")}</div>`; return; }
+    DATA = await fetchRemoteData();
+    modal.classList.remove("open"); renderHeroisGestao(); carregarGaleria();
+    showToast(acao === "aprovar" ? "Aprovado. A placa está na Galeria." : "Envio descartado.");
+  }
+  document.getElementById("ev-ok").addEventListener("click", () => decidir("aprovar"));
+  document.getElementById("ev-x").addEventListener("click", async () => { if(await showConfirm("Descartar envio?", "A foto e a mensagem enviadas serão apagadas. A pessoa pode mandar de novo pelo mesmo link.")) decidir("descartar"); });
+}
+
+/* aluno ativo aprovado: sai da canga e vira herói */
+function openAprovadoModal(cangaId){
+  const canga = DATA.cangas.find(c => c.id === cangaId); if(!canga) return;
+  document.getElementById("modal-title").textContent = "Aprovado na " + canga.label;
+  document.getElementById("modal-body").innerHTML = `
+    <p class="hint">Quem foi aprovado sai da canga e vai para a Galeria como rascunho. Depois mande o link pessoal para a pessoa enviar foto e mensagem.</p>
+    <div class="field"><label>Quem foi aprovado</label>
+      ${canga.students.map((s, i) => `<label class="check-line"><input type="checkbox" class="ap-aluno" value="${s.id}"${canga.students.length === 1 ? " checked" : ""}><span>${escHTML(s.name)}</span></label>`).join("")}
+    </div>
+    <div class="field"><label>Aprovação</label><div id="ap-concs">${concursoRowHTML({ nome: "CFP CBMSC", ano: new Date().getFullYear() })}</div></div>
+    <button class="btn primary" id="ap-save">Levar para a Galeria</button>
+    <div id="ap-feedback" style="margin-top:12px;"></div>`;
+  const modal = document.getElementById("modal"); modal.classList.add("open"); modal.dataset.mode = "aprovado";
+  const box = document.getElementById("ap-concs"); wireConcursos(box);
+  document.getElementById("ap-save").addEventListener("click", async () => {
+    const fb = document.getElementById("ap-feedback");
+    const ids = [...document.querySelectorAll(".ap-aluno:checked")].map(x => x.value);
+    const concursos = lerConcursos(box);
+    if(!ids.length){ fb.innerHTML = '<div class="warn-box">Marque quem foi aprovado.</div>'; return; }
+    if(!concursos.length){ fb.innerHTML = '<div class="warn-box">Informe a aprovação.</div>'; return; }
+    const sobra = canga.students.filter(s => !ids.includes(s.id));
+    const aviso = sobra.length ? `${sobra.map(s => s.name).join(" e ")} fica sem dupla na ${canga.label}.` : `A ${canga.label} fica vazia e é arquivada.`;
+    if(!(await showConfirm("Levar para a Galeria?", aviso))) return;
+    const btn = document.getElementById("ap-save"); btn.disabled = true;
+    const ok = await mutateAndPersist(async (w) => {
+      const alvo = w.cangas.find(c => c.id === cangaId);
+      if(!alvo) throw new Error("Canga não encontrada.");
+      if(!Array.isArray(w.herois)) w.herois = [];
+      alvo.students.filter(s => ids.includes(s.id)).forEach(s => {
+        const colegas = alvo.students.filter(o => o.id !== s.id).map(o => o.name);
+        w.herois.push({ id: novoIdHeroi(), nome: s.name, concursos, canga: alvo.label, whatsapp: s.whatsapp || "", colegas,
+          origem: { studentId: s.id, cangaId: alvo.id }, criadoEm: new Date().toISOString(), publicado: false, foto: null, envio: null, mensagem: "" });
+      });
+      alvo.students = alvo.students.filter(s => !ids.includes(s.id));
+      if(!alvo.students.length){
+        if(!Array.isArray(w.cangasArquivadas)) w.cangasArquivadas = [];
+        w.cangasArquivadas.push({ ...alvo, arquivadaEm: new Date().toISOString(), motivo: "aprovação" });
+        w.cangas = w.cangas.filter(c => c.id !== cangaId);
+      }
+    });
+    btn.disabled = false;
+    if(!ok){ fb.innerHTML = '<div class="warn-box">Não deu para salvar agora. Tente de novo.</div>'; return; }
+    modal.classList.remove("open");
+    renderGestaoGrid(); renderPainel(); renderHeroisGestao();
+    showToast("Pronto. Agora mande o link para a pessoa mandar foto e mensagem.");
+  });
 }
 
 /* ===== Semana das cangas (segunda a domingo) ===== */
@@ -2049,6 +2550,7 @@ function cardHTML(canga, forGestao){
   }
   const actions = forGestao
     ? `<button class="btn small" data-action="edit" data-id="${canga.id}">Editar</button>
+       <button class="btn small" data-action="aprovado" data-id="${canga.id}">Aprovado</button>
        <button class="btn small danger" data-action="delete" data-id="${canga.id}">Arquivar</button>`
     : `<button class="btn small" data-action="history" data-id="${canga.id}">Ver check-ins</button>`;
   return `
@@ -2093,7 +2595,7 @@ function renderGestaoGrid(){
   grid.innerHTML = list.length ? list.map(c=>cardHTML(c,true)).join("") : '<div class="empty-state">Nenhuma canga por aqui. Ajuste a busca ou cadastre uma nova.</div>';
 }
 
-function renderPainel(){ renderChampion(); renderLeaderboard(); renderStats(); renderMyCangaResult(currentStudent()); }
+function renderPainel(){ renderChampion(); renderLeaderboard(); renderStats(); renderMyCangaResult(currentStudent()); renderNovoHeroi(); }
 
 function populateStudentDatalist(){
   const dl = document.getElementById("student-list");
@@ -2125,6 +2627,7 @@ function switchView(view){
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + view));
   if(view === "painel"){ renderPainel(); }
+  if(view === "galeria"){ renderGaleriaView(); }
   if(view === "checkin"){
     populateStudentDatalist();
     const el = document.getElementById("ci-student-search");
@@ -2144,6 +2647,7 @@ function switchView(view){
     renderTotalLeaderboard();
     renderGestaoGrid();
     renderGestaoSimulados();
+    renderHeroisGestao();
   }
 }
 
@@ -2314,6 +2818,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
   document.getElementById("sair-btn").addEventListener("click", sair);
+  carregarGaleria();
+  document.getElementById("novo-heroi").addEventListener("click", (e) => { if(e.target.closest("[data-go-galeria]")){ switchView("galeria"); window.scrollTo({top:0}); } });
+  document.getElementById("galeria-filtros").addEventListener("click", (e) => { const b = e.target.closest("[data-gal]"); if(b){ galeriaFiltro = b.dataset.gal; renderGaleriaView(); } });
+  document.getElementById("heroi-novo").addEventListener("click", () => openHeroiModal(null));
+  document.getElementById("herois-lista").addEventListener("click", (e) => {
+    const ed = e.target.closest("[data-heroi-editar]"), ln = e.target.closest("[data-heroi-link]"), ev = e.target.closest("[data-heroi-envio]");
+    if(ed) openHeroiModal(ed.dataset.heroiEditar);
+    if(ln) openLinkHeroiModal(ln.dataset.heroiLink, false);
+    if(ev) openEnvioModal(ev.dataset.heroiEnvio);
+  });
   renderPainel();
   populateStudentDatalist();
 
@@ -2354,6 +2868,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const btn = e.target.closest("button[data-action]"); if(!btn) return;
     const id = btn.dataset.id;
     if(btn.dataset.action === "edit") openEditModal(id);
+    if(btn.dataset.action === "aprovado") openAprovadoModal(id);
     if(btn.dataset.action === "delete"){
       const canga = DATA.cangas.find(c=>c.id===id);
       const ok = await showConfirm("Arquivar canga?", `Arquivar ${canga.label}? Ela sai da plataforma, mas fica guardada no banco com o histórico de check-ins.`);
