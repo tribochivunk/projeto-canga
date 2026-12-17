@@ -521,6 +521,33 @@ async function rotas(request, env, url, ctx){
     return json({ ok: true, token: await linkHeroi(env, link) });
   }
 
+  /* Galeria: links pessoais de todos os heróis de uma vez (para os convites) */
+  if(caminho === "/api/gestao/heroi/links" && metodo === "POST"){
+    let lista = [];
+    const res = await alterarDados(env, (d) => {
+      lista = d.herois || [];
+      const faltam = lista.filter(h => !h.linkV);
+      faltam.forEach(h => { h.linkV = 1; });
+      return { ok: true, mudou: faltam.length };
+    });
+    if(res.erro) return erro(400, res.erro);
+    const tokens = {};
+    for(const h of lista) tokens[h.id] = await linkHeroi(env, h);
+    return json({ ok: true, tokens });
+  }
+
+  /* Galeria: marca que o convite foi enviado */
+  if(caminho === "/api/gestao/heroi/convidado" && metodo === "POST"){
+    const res = await alterarDados(env, (d) => {
+      const h = (d.herois || []).find(x => x.id === corpo.heroiId);
+      if(!h) return { erro: "Herói não encontrado." };
+      h.convidadoEm = new Date().toISOString();
+      return { ok: true, convidadoEm: h.convidadoEm };
+    });
+    if(res.erro) return erro(400, res.erro);
+    return json(res);
+  }
+
   /* Galeria: fotos (ver, trocar, remover) */
   if(caminho === "/api/gestao/heroi/fotos" && metodo === "GET"){
     const id = url.searchParams.get("id") || "";

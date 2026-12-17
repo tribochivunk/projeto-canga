@@ -423,6 +423,8 @@
   .heroi-row .nm{font-weight:700;font-size:14.5px;line-height:1.3;}
   .heroi-row .meta{font-size:12.5px;color:var(--gray);}
   .heroi-row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+  .galeria-resumo{display:flex;gap:8px 20px;flex-wrap:wrap;font-size:13.5px;color:var(--gray);padding:10px 14px;background:var(--panel-raised);border-radius:var(--radius);margin-bottom:6px;}
+  .galeria-resumo b{color:var(--white);font-family:var(--display);font-size:16px;}
   .pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:1px;}
   .pill.pub{background:var(--ok-dim);color:#165A34;} .pill.ras{background:var(--panel-raised);color:var(--gray);} .pill.env{background:var(--warn-dim);color:#6E4608;}
   @media (max-width:560px){ .heroi-row{grid-template-columns:48px 1fr;} .heroi-row .acts{grid-column:1 / -1;justify-content:flex-start;} }
@@ -640,7 +642,7 @@
 
     <div class="form-card" style="max-width:none;margin-bottom:24px;" id="gestao-galeria">
       <h2>Galeria dos Heróis</h2>
-      <p class="hint">Aprovados aparecem na tela de entrada do Quadro e na página da Mentoria no blog. Cada um recebe um link pessoal para mandar foto e mensagem; você confere antes de ir ao ar. Para tirar um aluno ativo de uma canga e levar para a Galeria, use o botão Aprovado no cartão da canga.</p>
+      <p class="hint">Aprovados aparecem na tela de entrada do Quadro e na página da Mentoria no blog. Use Convidar no WhatsApp: a mensagem já vai com o link pessoal da pessoa para mandar foto e mensagem. Você confere tudo antes de ir ao ar. Para tirar um aluno ativo de uma canga e levar para a Galeria, use o botão Aprovado no cartão da canga.</p>
       <div class="btn-row" style="margin-top:0;margin-bottom:10px;">
         <button class="btn primary" id="heroi-novo">Adicionar herói</button>
       </div>
@@ -1037,20 +1039,39 @@ function heroisOrdenados(){
   const ano = (h) => Math.max(0, ...((h.concursos || []).map(c => Number(c.ano) || 0)));
   return (DATA.herois || []).slice().sort((a, b) => (!!b.envio - !!a.envio) || (!!a.publicado - !!b.publicado) || (ano(b) - ano(a)) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
 }
+function botaoConvite(h){
+  if(h.publicado && !h.envio) return "";
+  const texto = conviteHeroi(h);
+  const wa = waLink(h.whatsapp);
+  const quando = h.convidadoEm ? new Date(h.convidadoEm).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "";
+  if(!texto) return `<span class="btn small wa" aria-disabled="true" style="opacity:.5;">Preparando convite...</span>`;
+  if(!wa) return `<button class="btn small wa" data-heroi-copiar="${h.id}">Copiar convite</button>`;
+  return `<a class="btn small wa" href="${wa}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener" data-heroi-convite="${h.id}">${quando ? "Convidar de novo (" + quando + ")" : "Convidar no WhatsApp"}</a>`;
+}
 function fotoPublicaUrl(h){ return h.publicado && h.foto && h.foto.v ? `/galeria/foto/${encodeURIComponent(h.id)}.jpg?v=${h.foto.v}` : null; }
 function renderHeroisGestao(){
   const el = document.getElementById("herois-lista");
   if(!el || !DATA) return;
   const lista = heroisOrdenados();
   if(!lista.length){ el.innerHTML = '<div class="empty-state">Nenhum herói cadastrado ainda.</div>'; return; }
-  el.innerHTML = lista.map(h => `<div class="heroi-row">
+  const semLink = lista.filter(h => !(LINKS_HEROIS && LINKS_HEROIS[h.id]) && !LINKS_TENTADOS.has(h.id));
+  if(semLink.length && !carregandoLinks){
+    semLink.forEach(h => LINKS_TENTADOS.add(h.id));
+    if(LINKS_HEROIS === null) LINKS_HEROIS = {};
+    carregandoLinks = true;
+    carregarLinksHerois().finally(() => { carregandoLinks = false; });
+  }
+  const conv = lista.filter(h => h.convidadoEm).length, env = lista.filter(h => h.envio).length, pub = lista.filter(h => h.publicado).length;
+  const resumo = `<div class="galeria-resumo"><span><b>${conv}</b> de ${lista.length} convidados</span><span><b>${env}</b> envio${env === 1 ? "" : "s"} para conferir</span><span><b>${pub}</b> na Galeria</span></div>`;
+  el.innerHTML = resumo + lista.map(h => `<div class="heroi-row">
     <div class="th">${fotoHeroiHTML(h, fotoPublicaUrl(h))}</div>
     <div><div class="nm">${escHTML(h.nome)} ${heroiStatus(h)}</div>
       <div class="meta">${escHTML((h.concursos || []).map(concursoTexto).join(", ") || "sem concurso")}${h.canga ? " · " + escHTML(h.canga) : ""}${h.foto ? "" : " · sem foto"}${h.mensagem ? "" : " · sem mensagem"}</div></div>
     <div class="acts">
       ${h.envio ? `<button class="btn small primary" data-heroi-envio="${h.id}">Conferir envio</button>` : ""}
       <button class="btn small" data-heroi-editar="${h.id}">Editar</button>
-      <button class="btn small wa" data-heroi-link="${h.id}">Link do aprovado</button>
+      ${botaoConvite(h)}
+      <button class="btn small" data-heroi-link="${h.id}">Link</button>
     </div>
   </div>`).join("");
 }
@@ -1203,7 +1224,27 @@ async function openHeroiModal(id){
 }
 
 function mensagemLinkHeroi(h, url){
-  return `Parabéns pela aprovação, ${niceFirst(h.nome)}! Você vai entrar na Galeria dos Heróis da Tribo Chivunk.\n\nPor este link você manda sua foto e uma mensagem para quem ainda está estudando:\n${url}\n\nO link é só seu.`;
+  const concs = (h.concursos || []).map(concursoTexto).filter(Boolean);
+  const aprov = concs.length ? concs.join(" e ") : "seu concurso";
+  return `Olá, ${niceFirst(h.nome)}! Aqui é o Tiago, da Mentoria Chivunk.\n\n`
+    + `Você estudou nas cangas da Tribo e conquistou a aprovação no ${aprov}. Essa história merece ficar registrada.\n\n`
+    + `Criamos a Galeria dos Heróis, um mural com quem passou pelas cangas e foi aprovado. Ela aparece para todos os alunos que entram no Quadro de Cangas e na página da Mentoria Chivunk. Quem está estudando hoje vai ver sua foto e ler o que você escreveu. Numa semana difícil, a sua mensagem pode ser o que segura alguém no plano.\n\n`
+    + `Leva uns 2 minutos: uma foto sua e uma mensagem curta para quem ainda está na caminhada.\n${url}\n\n`
+    + `O link é só seu, e nada vai ao ar sem a sua autorização.`;
+}
+let LINKS_HEROIS = null;
+const LINKS_TENTADOS = new Set();
+let carregandoLinks = false;
+async function carregarLinksHerois(){
+  try{
+    const r = await api("/api/gestao/heroi/links", {});
+    if(r.ok){ LINKS_HEROIS = Object.assign(LINKS_HEROIS || {}, r.tokens || {}); renderHeroisGestao(); }
+  }catch(e){}
+}
+function conviteHeroi(h){
+  const tk = LINKS_HEROIS && LINKS_HEROIS[h.id];
+  if(!tk) return null;
+  return mensagemLinkHeroi(h, SITE_URL + "heroi/" + tk);
 }
 async function openLinkHeroiModal(id, novo){
   const h = (DATA.herois || []).find(x => x.id === id); if(!h) return;
@@ -1214,6 +1255,7 @@ async function openLinkHeroiModal(id, novo){
   try{ r = await api("/api/gestao/heroi/link", { heroiId: id, novo: !!novo }); }catch(e){ if(e.semSessao) return; r = {}; }
   if(!r.ok){ document.getElementById("modal-body").innerHTML = `<div class="warn-box">${escHTML(r.erro || "Não deu para gerar o link agora.")}</div>`; return; }
   if(novo){ DATA = await fetchRemoteData(); }
+  if(LINKS_HEROIS) LINKS_HEROIS[id] = r.token;
   const url = SITE_URL + "heroi/" + r.token;
   const texto = mensagemLinkHeroi(h, url);
   const wa = waLink(h.whatsapp);
@@ -2827,7 +2869,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(ed) openHeroiModal(ed.dataset.heroiEditar);
     if(ln) openLinkHeroiModal(ln.dataset.heroiLink, false);
     if(ev) openEnvioModal(ev.dataset.heroiEnvio);
+    const cp = e.target.closest("[data-heroi-copiar]");
+    if(cp){
+      const h = (DATA.herois || []).find(x => x.id === cp.dataset.heroiCopiar);
+      const texto = h && conviteHeroi(h);
+      if(texto) copyText(texto).then(ok => { showToast(ok ? "Convite copiado. Cole na conversa com a pessoa." : "Não consegui copiar.", ok ? undefined : "warn"); if(ok) marcarConvidado(h.id); });
+    }
+    const cv = e.target.closest("[data-heroi-convite]");
+    if(cv) marcarConvidado(cv.dataset.heroiConvite);
   });
+  async function marcarConvidado(id){
+    try{
+      const r = await api("/api/gestao/heroi/convidado", { heroiId: id });
+      if(r.ok){ const h = (DATA.herois || []).find(x => x.id === id); if(h) h.convidadoEm = r.convidadoEm; setTimeout(renderHeroisGestao, 600); }
+    }catch(e){}
+  }
   renderPainel();
   populateStudentDatalist();
 
